@@ -1,7 +1,8 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 
-import { DocsRouteView, loadDocsPage, loadPageTree } from "@/lib/docs-page";
-import { docs } from "@/lib/source";
+import { docsClient } from "@/lib/collections";
+import { loadDocsPage, loadPageTree } from "@/lib/docs-page";
+import { DocsRouteView } from "@/lib/docs-view";
 
 const Page = () => <DocsRouteView data={Route.useLoaderData()} />;
 
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/docs/$")({
             throw notFound();
         }
 
-        await docs.getPage(data.path)?.preload();
+        await docsClient.getPage(data.path)?.preload();
 
         return { ...data, pageTree };
     },
