@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { createTestDoCtx } from "../testing/durable-object.ts";
-import { defineDurableObject } from "./define.ts";
+import { durableObject } from "./define.ts";
 import { invokeMethod } from "./rpc.ts";
 
 interface TestEnv {
@@ -13,14 +13,14 @@ interface TestEnv {
 const env: TestEnv = { GREETING: "hello" };
 
 describe("method invocation", () => {
-    it("calls a sync handler with ctx and the caller arguments", async () => {
-        const Counter = defineDurableObject({
+    it("calls a sync handler with context and the caller arguments", async () => {
+        const Counter = durableObject({
             vars: () => ({ value: 0 }),
             methods: {
-                add(ctx, a: number, b: number) {
-                    ctx.vars.value = a + b;
+                add(context, a: number, b: number) {
+                    context.vars.value = a + b;
 
-                    return ctx.vars.value;
+                    return context.vars.value;
                 },
             },
         });
@@ -32,7 +32,7 @@ describe("method invocation", () => {
     });
 
     it("awaits async handlers and surfaces thrown errors", async () => {
-        const Failing = defineDurableObject({
+        const Failing = durableObject({
             methods: {
                 async fail() {
                     await Promise.resolve();
@@ -48,7 +48,7 @@ describe("method invocation", () => {
     });
 
     it("rejects unknown method names", async () => {
-        const Counter = defineDurableObject({
+        const Counter = durableObject({
             methods: {},
         });
 
@@ -61,27 +61,35 @@ describe("method invocation", () => {
         ).rejects.toThrow(/unknown RPC/u);
     });
 
-    it("passes arguments through invokeMethod unchanged", async () => {
-        const ctx = { env };
+    it("passes arguments through invokeMethod unchanged", () => {
+        const context = { env };
         const args: unknown[] = [1, "two", { three: true }];
 
-        await expect(
-            invokeMethod<typeof ctx, number>(
-                (_ctx, a: number, _b: string, _c: object) => a * 2,
-                ctx,
+        expect(
+            invokeMethod<typeof context, number>(
+                (_context, a: number, _b: string, _c: object) => a * 2,
+                context,
                 args
             )
+        ).toBe(2);
+    });
+
+    it("forwards an async handler result", async () => {
+        const context = { env };
+
+        await expect(
+            invokeMethod<typeof context, number>(async () => 2, context, [])
         ).resolves.toBe(2);
     });
 
     it("exposes handlers only as RPC methods on the compiled instance", async () => {
-        const Counter = defineDurableObject({
+        const Counter = durableObject({
             vars: () => ({ hits: 0 }),
             methods: {
-                hit(ctx) {
-                    ctx.vars.hits++;
+                hit(context) {
+                    context.vars.hits++;
 
-                    return ctx.vars.hits;
+                    return context.vars.hits;
                 },
             },
         });

@@ -13,6 +13,6 @@ describe(Counter, () => {
             hits: 2,
             total: 2,
         });
-        await expect(counter.ctx.storage.get("total")).resolves.toBe(2);
+        await expect(counter.context.storage.get("total")).resolves.toBe(2);
     });
 });

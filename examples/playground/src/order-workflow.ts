@@ -1,4 +1,4 @@
-import { defineWorkflow } from "@cffn/cffn";
+import { workflow } from "@cffn/cffn";
 
 /** Payload used to start one order. */
 export interface OrderParams {
@@ -18,7 +18,7 @@ export interface OrderOutput {
  * The curried generics pin `Env` and the instance payload before handlers are
  * inferred, so every step and lifecycle hook gets fully typed `wf` contexts.
  */
-export const OrderWorkflow = defineWorkflow<Env, OrderParams>()({
+export const OrderWorkflow = workflow<Env, OrderParams>()({
     steps: {
         reserve: (_wf, orderId: string) => `reservation:${orderId}`,
 

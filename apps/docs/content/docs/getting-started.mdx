@@ -68,25 +68,25 @@ cffn imports `DurableObject` from `cloudflare:workers`. If you use the `cf` CLI,
 
 ## Describe a Durable Object
 
-Start with the state and the methods you need. `defineDurableObject` turns this description into a real class.
+Start with the state and the methods you need. `durableObject` turns this description into a real class.
 
 ```ts title="src/counter.ts"
-import { defineDurableObject } from "@cffn/cffn";
+import { durableObject } from "@cffn/cffn";
 
-export const Counter = defineDurableObject({
+export const Counter = durableObject({
     vars: { hits: 0 },
     methods: {
-        increment(ctx, by: number) {
-            ctx.vars.hits += by;
+        increment({ vars }, by: number) {
+            vars.hits += by;
 
-            return ctx.vars.hits;
+            return vars.hits;
         },
-        state: (ctx) => ({ hits: ctx.vars.hits }),
+        state: ({ vars }) => ({ hits: vars.hits }),
     },
 });
 ```
 
-`vars` is cheap per-instance state that is rebuilt every time the object is constructed. If a value must survive eviction, store it in `ctx.storage` instead.
+`vars` is cheap per-instance state that is rebuilt every time the object is constructed. If a value must survive eviction, store it in `context.storage` instead.
 
     </Step>
     <Step>
@@ -114,7 +114,7 @@ export default handlers({
 
 `handlers` keeps the native `ExportedHandler` argument order: each field receives `(event, env, ctx)`. It returns your object unchanged and only adds type checking, so a plain object works too. See the [handlers guide](/docs/handlers) for every supported field.
 
-<Callout title="Export the value that defineDurableObject returns">
+<Callout title="Export the value that durableObject returns">
     The RPC wrappers live on the compiled class prototype. Export the returned
     value directly; do not wrap it or copy methods off it.
 </Callout>

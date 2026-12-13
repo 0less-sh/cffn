@@ -15,22 +15,22 @@ import {
  * definition.
  *
  * This is not the Workers `ExecutionContext`: that object is the `ctx` a
- * Worker entrypoint receives. A handler's `ctx` is this interface, and the
- * raw Cloudflare state it wraps is `ctx.state`.
+ * Worker entrypoint receives. A handler's `context` is this interface, and
+ * the raw Cloudflare state it wraps is `context.ctx`.
  */
 export interface DoContext<Env, Vars> {
     /**
      * The underlying Cloudflare `DurableObjectState`.
      *
-     * Named `ctx.state` inside a handler because the handler argument is itself
-     * called `ctx`.
+     * Named `ctx` because the handler's `context` carries the raw Cloudflare
+     * `DurableObjectState` as `context.ctx`.
      */
-    readonly state: DurableObjectState;
+    readonly ctx: DurableObjectState;
     /** The Worker environment bindings for this instance. */
     readonly env: Env;
-    /** The Durable Object ID (`ctx.id`). */
+    /** The Durable Object ID (`context.id`). */
     readonly id: DurableObjectId;
-    /** The transactional storage handle (`ctx.storage`). */
+    /** The transactional storage handle (`context.storage`). */
     readonly storage: DurableObjectStorage;
     /**
      * Per-instance vars created by the definition's `vars`.
@@ -63,14 +63,21 @@ export interface DoWebSocketHandlers<Ctx> {
  *   `structuredClone` for every instance, so instances never share mutable
  *   state. It must be structured-cloneable: no functions, class instances,
  *   or host objects.
- * - A factory `(state, env) => Vars` is called once per instance and may build
- *   anything, including functions, classes, or `WeakMap`s.
+ * - A factory `(state, env) => Vars | Promise<Vars>` is called once per
+ *   instance and may build anything, including functions, classes, or
+ *   `WeakMap`s. An async factory is awaited inside
+ *   `DurableObjectState.blockConcurrencyWhile(...)` before `init` and before
+ *   any handler runs.
  *
  * Either form is discarded when the instance is evicted or hibernates.
  */
 export type DoVars<Env, Vars> =
     | Vars
-    | ((this: void, state: DurableObjectState, env: Env) => Vars);
+    | ((
+          this: void,
+          state: DurableObjectState,
+          env: Env
+      ) => Vars | Promise<Vars>);
 
 /** A functional Durable Object definition. */
 export interface DoDefinition<
@@ -165,7 +172,7 @@ export type ClassMethods<Class> =
         : never;
 
 /**
- * Call signatures for {@link defineDurableObject}.
+ * Call signatures for {@link durableObject}.
  *
  * Because TypeScript cannot partially infer type arguments, `Env` is inferred
  * from the definition (for example an annotated handler context) and otherwise
@@ -193,22 +200,42 @@ const cloneVars = <Value>(value: Value): Value => {
 };
 
 /**
+ * @internal
+ */
+export const isPromiseLike = (
+    value: unknown
+): value is PromiseLike<unknown> => {
+    if (
+        value === null ||
+        (typeof value !== "object" && typeof value !== "function")
+    ) {
+        return false;
+    }
+
+    return "then" in value && typeof value.then === "function";
+};
+
+/**
  * Resolves a definition's `vars` source for one instance.
  *
  * Value sources are deep-cloned per instance so separate instances in the same
- * isolate cannot share mutable state.
+ * isolate cannot share mutable state. Factories may return a promise; callers
+ * must await the result.
  */
 export const resolveVars = <Env, Vars>(
     source: DoVars<Env, Vars> | undefined,
     state: DurableObjectState,
     env: Env
-): Vars => {
+): Vars | Promise<Vars> => {
     if (source === undefined) {
         return undefined as Vars;
     }
 
     if (typeof source === "function") {
-        const factory = source as (state: DurableObjectState, env: Env) => Vars;
+        const factory = source as (
+            state: DurableObjectState,
+            env: Env
+        ) => Vars | Promise<Vars>;
 
         return factory(state, env);
     }
@@ -249,10 +276,21 @@ const assertValidMethodNames = (names: readonly string[]): void => {
     }
 };
 
-interface RuntimeState<Env, Vars> {
-    readonly context: DoContext<Env, Vars>;
-    readonly ready: Promise<void>;
-}
+type RuntimeState<Env, Vars> =
+    | { readonly context: DoContext<Env, Vars> }
+    | { readonly ready: Promise<DoContext<Env, Vars>> };
+
+const createContext = <Env, Vars>(
+    ctx: DurableObjectState,
+    env: Env,
+    vars: Vars
+): DoContext<Env, Vars> => ({
+    ctx,
+    env,
+    id: ctx.id,
+    storage: ctx.storage,
+    vars,
+});
 
 const compile = <Env, Vars, Methods extends DoMethods<DoContext<Env, Vars>>>(
     definition: DoDefinition<Env, Vars, Methods>
@@ -279,20 +317,30 @@ const compile = <Env, Vars, Methods extends DoMethods<DoContext<Env, Vars>>>(
         constructor(ctx: DurableObjectState, env: Env) {
             super(ctx, env);
 
-            const vars = resolveVars(varsSource, ctx, env);
+            const varsResult = resolveVars(varsSource, ctx, env);
 
-            const context: DoContext<Env, Vars> = {
-                state: ctx,
-                env,
-                id: ctx.id,
-                storage: ctx.storage,
-                vars,
-            };
+            // Nothing asynchronous to wait for: skip the input gate and make
+            // the context available to handlers synchronously.
+            if (initHandler === undefined && !isPromiseLike(varsResult)) {
+                states.set(this, {
+                    context: createContext(ctx, env, varsResult),
+                });
+
+                return;
+            }
 
             const ready = ctx.blockConcurrencyWhile(async () => {
+                const vars = isPromiseLike(varsResult)
+                    ? await varsResult
+                    : varsResult;
+
+                const context = createContext(ctx, env, vars);
+
                 if (initHandler !== undefined) {
                     await initHandler(context);
                 }
+
+                return context;
             });
 
             // Initialization errors are re-surfaced through the first handler.
@@ -300,7 +348,7 @@ const compile = <Env, Vars, Methods extends DoMethods<DoContext<Env, Vars>>>(
             // rejection before an RPC arrives.
             void ready.catch(() => {});
 
-            states.set(this, { context, ready });
+            states.set(this, { ready });
         }
     }
 
@@ -328,9 +376,11 @@ const compile = <Env, Vars, Methods extends DoMethods<DoContext<Env, Vars>>>(
             writable: true,
             async value(this: object, ...args: unknown[]) {
                 const state = getState(this);
-                await state.ready;
 
-                return await invokeMethod(invoke, state.context, args);
+                const context =
+                    "context" in state ? state.context : await state.ready;
+
+                return await invokeMethod(invoke, context, args);
             },
         });
     };
@@ -373,7 +423,7 @@ const compile = <Env, Vars, Methods extends DoMethods<DoContext<Env, Vars>>>(
     return CompiledDurableObject as unknown as DoClass<Env, Vars, Methods>;
 };
 
-const defineDurableObjectImpl = (definition: unknown): unknown =>
+const durableObjectImpl = (definition: unknown): unknown =>
     compile(
         definition as DoDefinition<
             unknown,
@@ -386,12 +436,12 @@ const defineDurableObjectImpl = (definition: unknown): unknown =>
  * Defines a Durable Object from a functional definition.
  *
  * ```ts
- * export const Counter = defineDurableObject({
+ * export const Counter = durableObject({
  *   vars: { hits: 0 },
  *   methods: {
- *     hit(ctx) {
- *       ctx.vars.hits++;
- *       return ctx.vars.hits;
+ *     hit(context) {
+ *       context.vars.hits++;
+ *       return context.vars.hits;
  *     },
  *   },
  * });
@@ -399,7 +449,7 @@ const defineDurableObjectImpl = (definition: unknown): unknown =>
  *
  * `Env` defaults to `Cloudflare.Env`, so generated Worker binding types apply
  * without a type argument. To use a different environment type, annotate a
- * handler context (for example `init: (ctx: DoContext<MyEnv, MyVars>) => ...`)
+ * handler context (for example `init: (context: DoContext<MyEnv, MyVars>) => ...`)
  * or annotate both the `env` parameter and the return type of a `vars`
  * factory. Passing only `Env` as a type argument is not supported by
  * TypeScript's inference: the remaining generics fall back to their defaults.
@@ -407,5 +457,5 @@ const defineDurableObjectImpl = (definition: unknown): unknown =>
  * The returned class extends `DurableObject<Env>` and can be exported from a
  * Worker module as a Durable Object binding target.
  */
-export const defineDurableObject =
-    defineDurableObjectImpl as unknown as DefineDurableObject;
+export const durableObject =
+    durableObjectImpl as unknown as DefineDurableObject;

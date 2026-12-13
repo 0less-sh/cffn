@@ -2,19 +2,19 @@
 
 import { describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
 
-import { defineDurableObject } from "./define.ts";
+import { durableObject } from "./define.ts";
 import { getDoStub } from "./stub.ts";
 
-const Counter = defineDurableObject({
+const Counter = durableObject({
     vars: () => ({ hits: 0 }),
     methods: {
-        increment(ctx, by: number) {
-            ctx.vars.hits += by;
+        increment(context, by: number) {
+            context.vars.hits += by;
 
-            return ctx.vars.hits;
+            return context.vars.hits;
         },
-        greeting(ctx) {
-            return ctx.env.GREETING;
+        greeting(context) {
+            return context.env.GREETING;
         },
         profile() {
             return { id: "counter" };

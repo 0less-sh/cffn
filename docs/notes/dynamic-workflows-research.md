@@ -57,10 +57,10 @@ it on `cloudflare:workers` `exports`.
 
 ## cffn design
 
-cffn already has the tenant half: `defineWorkflow` compiles to a `WorkflowEntrypoint` subclass whose
+cffn already has the tenant half: `workflow` compiles to a `WorkflowEntrypoint` subclass whose
 functional `run(event, step)` matches the runner shape. Only the dispatcher glue is missing.
 
-`defineDynamicWorkflow<Env, Metadata>()({ load, bindingName? })` returns:
+`dynamicWorkflow<Env, Metadata>()({ load, bindingName? })` returns:
 
 - `entrypoint`: the compiled `WorkflowEntrypoint` class. Export it as the dispatcher's Workflow
   `class_name`;
@@ -82,7 +82,7 @@ couple cffn to an unstable detail for no gain. The consequence is the known `wor
 
 - **Reimplement the binding and entrypoint in cffn.** Duplicates `InstanceStub` RPC wrapping and the
   envelope contract, and loses upstream fixes.
-- **Make `defineDynamicWorkflow` return only the class, with `bind` as a static.** Less discoverable
+- **Make `dynamicWorkflow` return only the class, with `bind` as a static.** Less discoverable
   in types and docs; the dispatcher is two artifacts, so an explicit object is clearer.
 - **Infer `Params`/`Output` from `load`.** The runner event is contravariant, and TypeScript cannot
   reliably infer through the loader's return annotation. `bind<Params>()` and

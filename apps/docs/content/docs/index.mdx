@@ -45,21 +45,21 @@ Inspired by [RivetKit](https://github.com/rivet-dev/rivet/tree/main/rivetkit-typ
 A Durable Object starts as a definition: some per-instance state and the methods callers can invoke.
 
 ```ts title="src/counter.ts"
-import { defineDurableObject } from "@cffn/cffn";
+import { durableObject } from "@cffn/cffn";
 
-export const Counter = defineDurableObject({
+export const Counter = durableObject({
     vars: { hits: 0 },
     methods: {
-        increment(ctx, by: number) {
-            ctx.vars.hits += by;
+        increment({ vars }, by: number) {
+            vars.hits += by;
 
-            return ctx.vars.hits;
+            return vars.hits;
         },
     },
 });
 ```
 
-Export it from a Worker, then call it through a typed stub. The stub strips the definition's `ctx`, so callers only see the arguments you declared.
+Export it from a Worker, then call it through a typed stub. The stub strips the definition's `context`, so callers only see the arguments you declared.
 
 ```ts title="src/index.ts"
 import { getDoStub, handlers } from "@cffn/cffn";
@@ -82,12 +82,12 @@ export default handlers({
 
 ## What cffn adds
 
-|  | `defineDurableObject` | `defineWorkflow` |
+|  | `durableObject` | `workflow` |
 | --- | --- | --- |
 | Compiles to | `DurableObject<Env>` subclass | `WorkflowEntrypoint<Env, Params>` subclass |
 | Typed client | `getDoStub(Counter, env.COUNTER, name)` | `getWorkflowStub(Workflow, env.WORKFLOW)` |
 | Local tests | `createTestDoCtx(Counter, { env })` | `introspectWorkflowInstance` from `cloudflare:test` |
-| State | `vars` + `ctx.storage` | `wf.params` + step results |
+| State | `vars` + `context.storage` | `wf.params` + step results |
 | Hooks | `init`, `alarm`, `fetch`, `websocket` | `init`, `onStart`, `onComplete`, `onError` |
 
 `handlers` covers the third surface: the Worker's own `fetch`, `scheduled`, `queue`, `email`, `tail`, and `connect` entrypoints. It is a typed wrapper with no runtime behaviour of its own.

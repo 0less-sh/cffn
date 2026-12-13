@@ -18,10 +18,10 @@ import {
 import {
     DynamicWorkflowBinding,
     MissingDispatcherMetadataError,
-    defineDynamicWorkflow,
+    dynamicWorkflow,
     getDynamicWorkflowRunner,
 } from "../dynamic-workflows.ts";
-import { defineWorkflow } from "../workflow/define.ts";
+import { workflow } from "../workflow/define.ts";
 import {
     DYNAMIC_WORKFLOW_DEFINITION,
     type DynamicWorkflowRunner,
@@ -87,7 +87,7 @@ const createEvent = <Params>(
     workflowName: "dynamic-workflow",
 });
 
-const TenantWorkflow = defineWorkflow<TestEnv, TenantParams>()({
+const TenantWorkflow = workflow<TestEnv, TenantParams>()({
     steps: {
         greet: (_wf, name: string) => `Hello, ${name}!`,
     },
@@ -139,7 +139,7 @@ const registerBindingFactory = (rawBinding: Workflow): RegisteredBinding => {
     return registered;
 };
 
-describe(defineDynamicWorkflow, () => {
+describe(dynamicWorkflow, () => {
     afterEach(() => {
         delete registry.DynamicWorkflowBinding;
     });
@@ -163,10 +163,7 @@ describe(defineDynamicWorkflow, () => {
 
         const registered = registerBindingFactory(rawBinding);
 
-        const dispatcher = defineDynamicWorkflow<
-            TestEnv,
-            { tenantId: string }
-        >()({
+        const dispatcher = dynamicWorkflow<TestEnv, { tenantId: string }>()({
             load: ({ env: bindings, metadata }) => {
                 expect(metadata).toStrictEqual({ tenantId: "tenant-1" });
                 expect(bindings).toBe(env);
@@ -205,10 +202,7 @@ describe(defineDynamicWorkflow, () => {
     it("uses a custom binding name for the wrapped binding", () => {
         const registered = registerBindingFactory({} as Workflow);
 
-        const dispatcher = defineDynamicWorkflow<
-            TestEnv,
-            { tenantId: string }
-        >()({
+        const dispatcher = dynamicWorkflow<TestEnv, { tenantId: string }>()({
             bindingName: "TENANT_WORKFLOWS",
             load: () => TenantWorkflow as unknown as DynamicWorkflowRunner,
         });
@@ -226,7 +220,7 @@ describe(defineDynamicWorkflow, () => {
     });
 
     it("rejects events created without the metadata envelope", async () => {
-        const dispatcher = defineDynamicWorkflow({
+        const dispatcher = dynamicWorkflow({
             load: () => TenantWorkflow as unknown as DynamicWorkflowRunner,
         });
 
@@ -241,10 +235,7 @@ describe(defineDynamicWorkflow, () => {
     });
 
     it("throws the cffn hint when DynamicWorkflowBinding is not exported", () => {
-        const dispatcher = defineDynamicWorkflow<
-            TestEnv,
-            { tenantId: string }
-        >()({
+        const dispatcher = dynamicWorkflow<TestEnv, { tenantId: string }>()({
             load: () => TenantWorkflow as unknown as DynamicWorkflowRunner,
         });
 
@@ -254,12 +245,12 @@ describe(defineDynamicWorkflow, () => {
     });
 
     it("validates the definition and bound metadata", () => {
-        expect(() => defineDynamicWorkflow({} as never)).toThrow(
+        expect(() => dynamicWorkflow({} as never)).toThrow(
             "cffn: a dynamic workflow definition requires a `load` function."
         );
 
         expect(() =>
-            defineDynamicWorkflow({
+            dynamicWorkflow({
                 bindingName: "",
                 load: () => TenantWorkflow as unknown as DynamicWorkflowRunner,
             })
@@ -267,7 +258,7 @@ describe(defineDynamicWorkflow, () => {
             "cffn: `bindingName` must be a non-empty string when provided."
         );
 
-        const dispatcher = defineDynamicWorkflow({
+        const dispatcher = dynamicWorkflow({
             load: () => TenantWorkflow as unknown as DynamicWorkflowRunner,
         });
 
@@ -281,7 +272,7 @@ describe(defineDynamicWorkflow, () => {
             load: () => TenantWorkflow as unknown as DynamicWorkflowRunner,
         };
 
-        const dispatcher = defineDynamicWorkflow(definition);
+        const dispatcher = dynamicWorkflow(definition);
 
         expect(dispatcher.entrypoint[DYNAMIC_WORKFLOW_DEFINITION]).toBe(
             definition
@@ -291,7 +282,7 @@ describe(defineDynamicWorkflow, () => {
     it("types metadata, env, binding params, and the entrypoint", () => {
         registerBindingFactory({} as Workflow);
 
-        const dispatcher = defineDynamicWorkflow<
+        const dispatcher = dynamicWorkflow<
             TestEnv,
             { tenantId: string },
             TenantOutput

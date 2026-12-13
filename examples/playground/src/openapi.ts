@@ -239,7 +239,7 @@ export const openApiDocument = {
     tags: [
         {
             name: "Counter",
-            description: "Durable Object written with defineDurableObject.",
+            description: "Durable Object written with durableObject.",
         },
         {
             name: "Bare",
@@ -247,7 +247,7 @@ export const openApiDocument = {
         },
         {
             name: "Workflow",
-            description: "Static Workflow defined with defineWorkflow.",
+            description: "Static Workflow defined with workflow.",
         },
         {
             name: "Dynamic Workflow",

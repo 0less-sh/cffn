@@ -12,7 +12,7 @@ metadata:
 
 `handlers` types a plain object as the Worker's `ExportedHandler` default export. Every field keeps the native Cloudflare signature `(event, env, ctx)`. It returns the object unchanged and adds nothing at runtime, so a plain object still works; `handlers` only buys type checking against the environment type you supply.
 
-The `ctx` here is the Workers `ExecutionContext` — `waitUntil`, `passThroughOnException`, `props`, `exports`. That is a different `ctx` from the `DoContext` a cffn Durable Object handler receives (`vars`, `id`, `storage`).
+The `ctx` here is the Workers `ExecutionContext` — `waitUntil`, `passThroughOnException`, `props`, `exports`. That is a different context from the `DoContext` a cffn Durable Object handler receives as `context` (`vars`, `id`, `storage`).
 
 ```ts
 import { handlers } from "@cffn/cffn";

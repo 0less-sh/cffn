@@ -23,43 +23,43 @@ Requires compatibility date `2024-04-03` or later and the Workers runtime types,
 ## Durable Objects
 
 ```ts
-import { defineDurableObject, getDoStub } from "@cffn/cffn";
+import { durableObject, getDoStub } from "@cffn/cffn";
 
 interface CounterVars {
     hits: number;
 }
 
-export const Counter = defineDurableObject({
+export const Counter = durableObject({
     vars: { hits: 0 } satisfies CounterVars,
 
-    init: (ctx) => {
-        ctx.vars.hits = 0;
+    init: ({ vars }) => {
+        vars.hits = 0;
     },
 
     methods: {
-        increment(ctx, by: number) {
-            ctx.vars.hits += by;
-            return ctx.vars.hits;
+        increment({ vars }, by: number) {
+            vars.hits += by;
+            return vars.hits;
         },
 
-        async describe(ctx) {
+        async describe({ id, storage, vars }) {
             const persistedHits =
-                (await ctx.storage.get<number>("persisted-hits")) ?? 0;
+                (await storage.get<number>("persisted-hits")) ?? 0;
 
             return {
-                hits: ctx.vars.hits,
+                hits: vars.hits,
                 persistedHits,
-                id: ctx.id.toString(),
+                id: id.toString(),
             };
         },
     },
 
-    alarm: async (ctx, info) => {
-        await ctx.storage.put("last-alarm", info?.scheduledTime ?? 0);
+    alarm: async ({ storage }, info) => {
+        await storage.put("last-alarm", info?.scheduledTime ?? 0);
     },
 
-    fetch: (ctx, request) =>
-        new Response(`hello from ${ctx.id.toString()}: ${request.url}`),
+    fetch: ({ id }, request) =>
+        new Response(`hello from ${id.toString()}: ${request.url}`),
 });
 ```
 
@@ -72,25 +72,25 @@ const counter = getDoStub(Counter, env.COUNTER, "global"); // idFromName("global
 const hits = await counter.increment(1); // number
 ```
 
-`ctx` is a `DoContext` (`state`, `env`, `id`, `storage`, `vars`), not the Worker's `ExecutionContext`; `ctx.state` is the raw `DurableObjectState`. `Env` defaults to `Cloudflare.Env`. Targets: a name, a `DurableObjectId`, `{ newUniqueId: {} }`, or `{ idFromString: string }`.
+`context` is a `DoContext` (`ctx`, `env`, `id`, `storage`, `vars`), not the Worker's `ExecutionContext`; `context.ctx` is the raw `DurableObjectState`. Destructure it in the parameter list when a handler only needs some fields, as above. `Env` defaults to `Cloudflare.Env`. Targets: a name, a `DurableObjectId`, `{ newUniqueId: {} }`, or `{ idFromString: string }`.
 
 ### `vars`
 
-- Plain values are `structuredClone`d per instance. Use `(state, env) => Vars` for non-cloneable or env-dependent state.
-- `vars` resets on eviction and hibernation; persist durable state in `ctx.storage`.
+- Plain values are `structuredClone`d per instance. Use `(state, env) => Vars | Promise<Vars>` for non-cloneable, env-dependent, or async setup; the factory is awaited inside `blockConcurrencyWhile` before `init` and handlers.
+- `vars` resets on eviction and hibernation; persist durable state in `context.storage`.
 - `init`/`setup` runs inside `blockConcurrencyWhile`; keep it idempotent and short.
 
 ## Workflows
 
 ```ts
-import { defineWorkflow, getWorkflowStub } from "@cffn/cffn";
+import { workflow, getWorkflowStub } from "@cffn/cffn";
 
 export interface OrderParams {
     readonly orderId: string;
     readonly amount: number;
 }
 
-export const OrderWorkflow = defineWorkflow<Cloudflare.Env, OrderParams>()({
+export const OrderWorkflow = workflow<Cloudflare.Env, OrderParams>()({
     steps: {
         charge: (wf, amount: number) =>
             `receipt:${wf.params.orderId}:${amount}`,
@@ -112,7 +112,7 @@ const { output } = await instance.status(); // typed output
 
 Steps support `retries`, `timeout`, `sensitive`, and `rollback`. Lifecycle hooks: `init`/`setup`, `onStart`, `onComplete`, `onError`.
 
-Dynamic Workflows: `defineDynamicWorkflow` compiles a dispatcher and `getDynamicWorkflowRunner` types Worker Loader entrypoints. They are opt-in: install `@cloudflare/dynamic-workflows` alongside cffn and import the dispatcher helpers from `@cffn/cffn/dynamic-workflows`:
+Dynamic Workflows: `dynamicWorkflow` compiles a dispatcher and `getDynamicWorkflowRunner` types Worker Loader entrypoints. They are opt-in: install `@cloudflare/dynamic-workflows` alongside cffn and import the dispatcher helpers from `@cffn/cffn/dynamic-workflows`:
 
 ```bash
 npm install @cloudflare/dynamic-workflows
@@ -143,7 +143,7 @@ await expect(test.call("increment", 2)).resolves.toBe(2);
 expect(test.vars.hits).toBe(2);
 ```
 
-`createTestDoCtx` runs a definition without workerd, with in-memory storage and a mock `blockConcurrencyWhile`. Exposes `ctx`, `env`, `vars`, `ready`, `call`, `alarm`, `fetch`, `connect`, and the `websocket` handlers.
+`createTestDoCtx` runs a definition without workerd, with in-memory storage and a mock `blockConcurrencyWhile`. Exposes `context`, `env`, `vars`, `ready`, `call`, `alarm`, `fetch`, `connect`, and the `websocket` handlers.
 
 Under Node/Vitest, alias `cloudflare:workers` to a constructor shim, or use `@cloudflare/vitest-plugin`, which resolves it natively.
 
@@ -151,18 +151,18 @@ Under Node/Vitest, alias `cloudflare:workers` to a constructor shim, or use `@cl
 
 | Export | Description |
 | --- | --- |
-| `defineDurableObject` | Compiles a definition into a `DurableObject` subclass. |
+| `durableObject` | Compiles a definition into a `DurableObject` subclass. |
 | `getDoStub` | Typed RPC stub from a Durable Object namespace. |
-| `defineWorkflow` | Compiles a definition into a `WorkflowEntrypoint` subclass. |
+| `workflow` | Compiles a definition into a `WorkflowEntrypoint` subclass. |
 | `getWorkflowStub` | Typed workflow client: `create`, `get`, `createBatch`. |
 | `handlers` | Types a Worker default export as an `ExportedHandler`. |
 | `createTestDoCtx` | Unit-tests a Durable Object definition. |
-| `defineDynamicWorkflow`, `getDynamicWorkflowRunner`, `DynamicWorkflowBinding` | Dynamic Workflows dispatcher helpers, from the optional `@cffn/cffn/dynamic-workflows` subpath. |
+| `dynamicWorkflow`, `getDynamicWorkflowRunner`, `DynamicWorkflowBinding` | Dynamic Workflows dispatcher helpers, from the optional `@cffn/cffn/dynamic-workflows` subpath. |
 
 ## Good to know
 
 - RPC arguments and results must be structured-cloneable. Reserved names (`fetch`, `connect`, `alarm`, `webSocket*`, `dup`, `constructor`, `then`, `id`, `name`) cannot be method names.
-- Handlers have no `this`; read `ctx` or `wf`.
+- Handlers have no `this`; read `context` or `wf`.
 - Workflows replay `run`: keep side effects inside steps, use stable step names, and execute at least one step.
 - `cloudflare:workers` stays external in the published bundle and is resolved by the Workers runtime.
 

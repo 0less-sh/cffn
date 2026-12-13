@@ -326,11 +326,11 @@ export type DefineWorkflowWith<
 ) => WorkflowClass<Env, Params, Steps, Output>;
 
 /**
- * Call signatures for {@link defineWorkflow}.
+ * Call signatures for {@link workflow}.
  *
- * - Direct: `defineWorkflow({...})` infers steps and output, defaults `Env` to
+ * - Direct: `workflow({...})` infers steps and output, defaults `Env` to
  *   `Cloudflare.Env` and `Params` to `unknown`.
- * - Curried: `defineWorkflow<Env, Params>()({...})` pins both while still
+ * - Curried: `workflow<Env, Params>()({...})` pins both while still
  *   inferring steps and output.
  */
 export interface DefineWorkflow {
@@ -607,7 +607,7 @@ type AnyWorkflowDefinition = WorkflowDefinition<
     unknown
 >;
 
-const defineWorkflowImpl = (definition?: unknown): unknown =>
+const workflowImpl = (definition?: unknown): unknown =>
     definition === undefined
         ? (next: unknown) => compileWorkflow(next as AnyWorkflowDefinition)
         : compileWorkflow(definition as AnyWorkflowDefinition);
@@ -616,7 +616,7 @@ const defineWorkflowImpl = (definition?: unknown): unknown =>
  * Defines a Workflow from a functional definition.
  *
  * ```ts
- * export const WelcomeWorkflow = defineWorkflow<Env, { email: string }>()({
+ * export const WelcomeWorkflow = workflow<Env, { email: string }>()({
  *   steps: {
  *     sendEmail: async (wf, to: string) => {
  *       await wf.env.EMAIL.send({ to, subject: "Welcome" });
@@ -639,4 +639,4 @@ const defineWorkflowImpl = (definition?: unknown): unknown =>
  * Workflow binding is typed as `Workflow<Params>`. A valid Workflow must call
  * at least one step; the engine enforces this.
  */
-export const defineWorkflow = defineWorkflowImpl as unknown as DefineWorkflow;
+export const workflow = workflowImpl as unknown as DefineWorkflow;

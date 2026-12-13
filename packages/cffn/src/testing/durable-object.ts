@@ -5,6 +5,7 @@ import {
     type ClassMethods,
     type DoContext,
     type DoDefinition,
+    isPromiseLike,
     resolveVars,
 } from "../durable-object/define.ts";
 import {
@@ -54,7 +55,7 @@ export interface TestDoCtx<
     Methods extends DoMethods<DoContext<Env, Vars>>,
 > {
     /** The context handed to handlers, including the mock `DurableObjectState`. */
-    readonly ctx: DoContext<Env, Vars>;
+    readonly context: DoContext<Env, Vars>;
     readonly env: Env;
     readonly vars: Vars;
     /** Resolves after `init`/`setup` completes; rejects if it throws. */
@@ -85,7 +86,7 @@ export interface CreateTestDoCtx {
     ): TestDoCtx<Env, Vars, Methods>;
 
     /**
-     * Creates a harness from a class returned by `defineDurableObject`.
+     * Creates a harness from a class returned by `durableObject`.
      *
      * ```ts
      * const test = createTestDoCtx(Counter, { env });
@@ -325,7 +326,7 @@ const extractDefinition = (input: unknown): DefinitionInput => {
 
         if (definition === undefined) {
             throw new Error(
-                "cffn: the provided class was not created by defineDurableObject()."
+                "cffn: the provided class was not created by durableObject()."
             );
         }
 
@@ -369,25 +370,50 @@ const createTestDoCtxImpl = (
 
     const env = optionEnv ?? {};
 
-    const vars = Object.hasOwn(options, "vars")
+    const varsResult: unknown = Object.hasOwn(options, "vars")
         ? optionVars
         : resolveVars(definition.vars, state, env as unknown);
 
-    const ctx: DoContext<unknown, unknown> = {
-        state,
+    let vars: unknown;
+    let varsReady = false;
+
+    const context: DoContext<unknown, unknown> = {
+        ctx: state,
         env,
         id: state.id,
         storage: state.storage,
-        vars,
+        get vars() {
+            if (!varsReady) {
+                throw new Error(
+                    "cffn: `vars` is not ready. Await `test.ready` before reading it when the definition's `vars` factory is async."
+                );
+            }
+
+            return vars;
+        },
     };
 
     const initHandler = definition.init ?? definition.setup;
 
-    const ready = state.blockConcurrencyWhile(async () => {
+    const runInit = async (): Promise<void> => {
         if (initHandler !== undefined) {
-            await initHandler(ctx);
+            await initHandler(context);
         }
-    });
+    };
+
+    let ready: Promise<void>;
+
+    if (isPromiseLike(varsResult)) {
+        ready = state.blockConcurrencyWhile(async () => {
+            vars = await varsResult;
+            varsReady = true;
+            await runInit();
+        });
+    } else {
+        vars = varsResult;
+        varsReady = true;
+        ready = state.blockConcurrencyWhile(runInit);
+    }
 
     void ready.catch(() => {});
 
@@ -402,7 +428,7 @@ const createTestDoCtxImpl = (
 
         await ready;
 
-        return await invokeMethod(entry, ctx, args);
+        return await invokeMethod(entry, context, args);
     };
 
     // Handlers are read and invoked detached: calling `definition.alarm(...)`
@@ -427,7 +453,7 @@ const createTestDoCtxImpl = (
 
             await ready;
 
-            return await handler(ctx, ...args);
+            return await handler(context, ...args);
         };
 
     const alarm = defineRunner(() => definition.alarm, "alarm");
@@ -450,9 +476,11 @@ const createTestDoCtxImpl = (
     };
 
     return {
-        ctx,
+        context,
         env,
-        vars,
+        get vars() {
+            return context.vars;
+        },
         ready,
         call,
         alarm,
@@ -464,7 +492,7 @@ const createTestDoCtxImpl = (
 
 /**
  * Creates a lightweight unit-test harness for a Durable Object definition or
- * a class returned by `defineDurableObject`.
+ * a class returned by `durableObject`.
  *
  * ```ts
  * const test = createTestDoCtx(Counter, { env: { GREETING: "hi" } });

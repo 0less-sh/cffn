@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { defineDurableObject } from "../durable-object/define.ts";
+import { durableObject } from "../durable-object/define.ts";
 import {
     createMockDurableObjectState,
     createTestDoCtx,
@@ -14,7 +14,7 @@ interface TestEnv {
 
 const env: TestEnv = { GREETING: "hello" };
 
-const Events = defineDurableObject({
+const Events = durableObject({
     vars: () => ({
         alarms: 0,
         messages: [] as string[],
@@ -23,36 +23,38 @@ const Events = defineDurableObject({
         counter: 0,
         connections: 0,
     }),
-    init: (ctx) => {
-        ctx.vars.counter = 10;
+    init: (context) => {
+        context.vars.counter = 10;
     },
-    alarm: async (ctx, info) => {
-        ctx.vars.alarms++;
-        await ctx.storage.put("alarmAt", info?.scheduledTime ?? 0);
+    alarm: async (context, info) => {
+        context.vars.alarms++;
+        await context.storage.put("alarmAt", info?.scheduledTime ?? 0);
     },
-    connect: (ctx) => {
-        ctx.vars.connections++;
+    connect: (context) => {
+        context.vars.connections++;
     },
-    fetch: async (ctx, request) =>
-        new Response(`${ctx.env.GREETING}:${new URL(request.url).pathname}`),
+    fetch: async (context, request) =>
+        new Response(
+            `${context.env.GREETING}:${new URL(request.url).pathname}`
+        ),
     websocket: {
-        message: (ctx, _ws, message) => {
+        message: (context, _ws, message) => {
             if (typeof message === "string") {
-                ctx.vars.messages.push(message);
+                context.vars.messages.push(message);
             }
         },
-        close: (ctx, _ws, code) => {
-            ctx.vars.closed += code === 1000 ? 1 : 0;
+        close: (context, _ws, code) => {
+            context.vars.closed += code === 1000 ? 1 : 0;
         },
-        error: (ctx) => {
-            ctx.vars.errors++;
+        error: (context) => {
+            context.vars.errors++;
         },
     },
     methods: {
-        increment(ctx, by: number) {
-            ctx.vars.counter += by;
+        increment(context, by: number) {
+            context.vars.counter += by;
 
-            return ctx.vars.counter;
+            return context.vars.counter;
         },
     },
 });
@@ -65,7 +67,7 @@ describe(createTestDoCtx, () => {
 
         await expect(test.call("increment", 5)).resolves.toBe(15);
         expect(test.vars.counter).toBe(15);
-        expect(test.ctx.vars).toBe(test.vars);
+        expect(test.context.vars).toBe(test.vars);
         expect(test.env).toBe(env);
 
         const assertInvalidCall = (call: typeof test.call) => {
@@ -85,7 +87,7 @@ describe(createTestDoCtx, () => {
         await test.alarm();
 
         expect(test.vars.alarms).toBe(1);
-        await expect(test.ctx.storage.get("alarmAt")).resolves.toBe(0);
+        await expect(test.context.storage.get("alarmAt")).resolves.toBe(0);
 
         await test.alarm({
             isRetry: false,
@@ -94,7 +96,7 @@ describe(createTestDoCtx, () => {
         });
 
         expect(test.vars.alarms).toBe(2);
-        await expect(test.ctx.storage.get("alarmAt")).resolves.toBe(4242);
+        await expect(test.context.storage.get("alarmAt")).resolves.toBe(4242);
 
         await test.connect({} as Socket);
 
@@ -142,14 +144,14 @@ describe(createTestDoCtx, () => {
     });
 
     it("clones a plain-object vars template per harness", async () => {
-        const Template = defineDurableObject({
+        const Template = durableObject({
             vars: { hits: 0, tags: [] as string[] },
             methods: {
-                hit(ctx) {
-                    ctx.vars.hits += 1;
-                    ctx.vars.tags.push("hit");
+                hit(context) {
+                    context.vars.hits += 1;
+                    context.vars.tags.push("hit");
 
-                    return ctx.vars.hits;
+                    return context.vars.hits;
                 },
             },
         });
@@ -167,7 +169,7 @@ describe(createTestDoCtx, () => {
         const { promise: gate, resolve } = Promise.withResolvers<void>();
         let initialized = false;
 
-        const Slow = defineDurableObject({
+        const Slow = durableObject({
             init: async () => {
                 await gate;
                 initialized = true;
@@ -190,7 +192,7 @@ describe(createTestDoCtx, () => {
     });
 
     it("surfaces init failures through ready and calls", async () => {
-        const Broken = defineDurableObject({
+        const Broken = durableObject({
             init: () => {
                 throw new Error("init failed");
             },
@@ -206,10 +208,10 @@ describe(createTestDoCtx, () => {
     });
 
     it("supports overriding vars and the mock state", async () => {
-        const VarsOnly = defineDurableObject({
+        const VarsOnly = durableObject({
             vars: () => ({ counter: 0 }),
             methods: {
-                read: (ctx) => ctx.vars.counter,
+                read: (context) => context.vars.counter,
             },
         });
 
@@ -222,12 +224,12 @@ describe(createTestDoCtx, () => {
         await test.ready;
 
         expect(test.vars.counter).toBe(99);
-        expect(test.ctx.id.toString()).toBe("custom");
+        expect(test.context.id.toString()).toBe("custom");
         await expect(test.call("read")).resolves.toBe(99);
     });
 
     it("throws when invoking handlers that are not defined", async () => {
-        const Minimal = defineDurableObject({
+        const Minimal = durableObject({
             methods: {
                 ping: () => "pong",
             },
@@ -316,10 +318,10 @@ describe(createTestDoCtx, () => {
     });
 
     it("treats an explicit undefined vars override as unset", async () => {
-        const WithVars = defineDurableObject({
+        const WithVars = durableObject({
             vars: () => ({ counter: 1 }),
             methods: {
-                read: (ctx) => ctx.vars.counter,
+                read: (context) => context.vars.counter,
             },
         });
 
@@ -333,7 +335,7 @@ describe(createTestDoCtx, () => {
         expect(resolved.vars).toStrictEqual({ counter: 1 });
     });
 
-    it("rejects a class that was not compiled by defineDurableObject", () => {
+    it("rejects a class that was not compiled by durableObject", () => {
         const notCompiled = () => {};
 
         const create = createTestDoCtx as unknown as (
@@ -341,7 +343,7 @@ describe(createTestDoCtx, () => {
         ) => unknown;
 
         expect(() => create(notCompiled)).toThrow(
-            /not created by defineDurableObject/u
+            /not created by durableObject/u
         );
     });
 });
