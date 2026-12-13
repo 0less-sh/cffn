@@ -1,5 +1,29 @@
 # @cffn/cffn
 
+## 0.4.0
+
+### Minor Changes
+
+- [#39](https://github.com/RayhanHamada/cffn/pull/39) [`76a8dd3`](https://github.com/RayhanHamada/cffn/commit/76a8dd34abdd41dc0f76553450d772516722b644) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Allow `vars` factories to be async. cffn awaits the factory inside `blockConcurrencyWhile` before `init` and any handler runs, so it can read `state.storage` or await other setup. `createTestDoCtx` resolves async factories through `test.ready`; await it before reading `test.vars`.
+
+- [#39](https://github.com/RayhanHamada/cffn/pull/39) [`1faa82b`](https://github.com/RayhanHamada/cffn/commit/1faa82bc1c581a7e199f27eb058ede4c41dbe538) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Breaking change: rename the handler context argument from `ctx` to `context`, and the `DoContext` property that exposes Cloudflare's `DurableObjectState` from `state` back to `ctx`.
+  
+  Handlers now read `context.vars`, `context.storage`, `context.id`, and `context.env`; the raw `DurableObjectState` is `context.ctx`. Destructuring the parameter is supported and inferred, for example `increment({ vars }, by)`. The test harness exposes the context as `test.context` instead of `test.ctx`. Update handlers that reach the raw state, for example `ctx.state.acceptWebSocket(server)` becomes `context.ctx.acceptWebSocket(server)`.
+
+- [#39](https://github.com/RayhanHamada/cffn/pull/39) [`6cb0435`](https://github.com/RayhanHamada/cffn/commit/6cb04352ca066891ada129d1f25a2526b7de0665) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Breaking change: rename the definition factories to drop the `define` prefix.
+  
+  - `defineDurableObject` → `durableObject`
+  - `defineWorkflow` → `workflow`
+  - `defineDynamicWorkflow` → `dynamicWorkflow`
+  
+  Update imports and call sites, for example `const Counter = durableObject({ ... })`. The previous names are removed; aliases are not provided.
+
+### Patch Changes
+
+- [#39](https://github.com/RayhanHamada/cffn/pull/39) [`7c8436f`](https://github.com/RayhanHamada/cffn/commit/7c8436f9a6c208a448a500243ee27688aa769592) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Reduce Durable Object RPC dispatch overhead. Handler invocation now forwards the handler's result directly instead of passing it through an extra async wrapper; generated methods still return promises, so the public API is unchanged.
+
+- [#39](https://github.com/RayhanHamada/cffn/pull/39) [`1768501`](https://github.com/RayhanHamada/cffn/commit/1768501b8e7b0f3cb001258e0a9674e229e1891c) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Speed up Durable Object construction and handler calls. When `vars` resolves synchronously and no `init`/`setup` is defined, cffn skips `blockConcurrencyWhile` and stores the ready context on the instance, so handlers do not await a promise before running.
+
 ## 0.3.0
 
 ### Minor Changes
