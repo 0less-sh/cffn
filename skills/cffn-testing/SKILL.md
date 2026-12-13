@@ -27,7 +27,7 @@ it("increments in vars", async () => {
 
     await expect(test.call("increment", 2)).resolves.toBe(2);
     expect(test.vars.hits).toBe(2);
-    expect(test.ctx.vars).toBe(test.vars);
+    expect(test.context.vars).toBe(test.vars);
 
     await test.alarm({ isRetry: false, retryCount: 0, scheduledTime: 123 });
 
@@ -38,7 +38,7 @@ it("increments in vars", async () => {
 
 The harness accepts the definition object or the class returned by `defineDurableObject`. It exposes:
 
-- `ctx` — the `DoContext` handed to handlers; the mock `DurableObjectState` is `ctx.state`.
+- `context` — the `DoContext` handed to handlers; the mock `DurableObjectState` is `context.ctx`.
 - `env`, `vars` — the resolved bindings and the definition's state.
 - `ready` — resolves after `init`/`setup`; rejects if they throw.
 - `call(name, ...args)` — typed from the definition's method arguments and awaited result.

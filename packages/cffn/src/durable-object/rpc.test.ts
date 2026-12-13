@@ -13,14 +13,14 @@ interface TestEnv {
 const env: TestEnv = { GREETING: "hello" };
 
 describe("method invocation", () => {
-    it("calls a sync handler with ctx and the caller arguments", async () => {
+    it("calls a sync handler with context and the caller arguments", async () => {
         const Counter = defineDurableObject({
             vars: () => ({ value: 0 }),
             methods: {
-                add(ctx, a: number, b: number) {
-                    ctx.vars.value = a + b;
+                add(context, a: number, b: number) {
+                    context.vars.value = a + b;
 
-                    return ctx.vars.value;
+                    return context.vars.value;
                 },
             },
         });
@@ -62,13 +62,13 @@ describe("method invocation", () => {
     });
 
     it("passes arguments through invokeMethod unchanged", async () => {
-        const ctx = { env };
+        const context = { env };
         const args: unknown[] = [1, "two", { three: true }];
 
         await expect(
-            invokeMethod<typeof ctx, number>(
-                (_ctx, a: number, _b: string, _c: object) => a * 2,
-                ctx,
+            invokeMethod<typeof context, number>(
+                (_context, a: number, _b: string, _c: object) => a * 2,
+                context,
                 args
             )
         ).resolves.toBe(2);
@@ -78,10 +78,10 @@ describe("method invocation", () => {
         const Counter = defineDurableObject({
             vars: () => ({ hits: 0 }),
             methods: {
-                hit(ctx) {
-                    ctx.vars.hits++;
+                hit(context) {
+                    context.vars.hits++;
 
-                    return ctx.vars.hits;
+                    return context.vars.hits;
                 },
             },
         });

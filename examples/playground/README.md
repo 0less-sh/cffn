@@ -60,7 +60,7 @@ Open `http://localhost:5173/` for the Scalar reference.
 
 ## What to copy
 
-`src/counter.ts` is the `@cffn/cffn` pattern: one plain object, handlers receive `ctx`, and the exported class is a real `DurableObject<Env>` subclass. `src/bare.ts` is the equivalent without the library; diff the two to see what `@cffn/cffn` removes. The raw Cloudflare state is `ctx.state` inside a definition; `ctx.storage`, `ctx.env`, `ctx.id`, and `ctx.vars` sit beside it.
+`src/counter.ts` is the `@cffn/cffn` pattern: one plain object, handlers receive `context`, and the exported class is a real `DurableObject<Env>` subclass. `src/bare.ts` is the equivalent without the library; diff the two to see what `@cffn/cffn` removes. The raw Cloudflare state is `context.ctx` inside a definition; `context.storage`, `context.env`, `context.id`, and `context.vars` sit beside it.
 
 `src/index.ts` shows both Durable Object client sides through the Worker's own exports: `getDoStub(Counter, ctx.exports.Counter, name)` for `@cffn/cffn`, and `ctx.exports.BareCounter.getByName(name)` for the bare class, whose RPC methods are typed straight from the class declaration. It also shows the Hono v5 integration: `defineHandler<AppEnv>({ query })(handler)` routes with ArkType query and param schemas through Standard Schema validation, returned values converted to JSON, and one OpenAPI document rendered by Scalar at the root.
 

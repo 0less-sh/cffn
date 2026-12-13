@@ -76,17 +76,17 @@ import { defineDurableObject } from "@cffn/cffn";
 export const Counter = defineDurableObject({
     vars: { hits: 0 },
     methods: {
-        increment(ctx, by: number) {
-            ctx.vars.hits += by;
+        increment({ vars }, by: number) {
+            vars.hits += by;
 
-            return ctx.vars.hits;
+            return vars.hits;
         },
-        state: (ctx) => ({ hits: ctx.vars.hits }),
+        state: ({ vars }) => ({ hits: vars.hits }),
     },
 });
 ```
 
-`vars` is cheap per-instance state that is rebuilt every time the object is constructed. If a value must survive eviction, store it in `ctx.storage` instead.
+`vars` is cheap per-instance state that is rebuilt every time the object is constructed. If a value must survive eviction, store it in `context.storage` instead.
 
     </Step>
     <Step>

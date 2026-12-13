@@ -2,27 +2,37 @@
 export type DoSerializable<Value> = Rpc.Serializable<Value>;
 
 /**
- * A Durable Object RPC handler. The generated Durable Object injects `ctx`
+ * A Durable Object RPC handler. The generated Durable Object injects `context`
  * as the first argument; callers only supply the remaining arguments.
+ *
+ * Destructure `context` in the parameter list to take only the fields a
+ * handler needs:
+ *
+ * ```ts
+ * increment({ vars }, by: number) {
+ *   vars.hits += by;
+ *   return vars.hits;
+ * }
+ * ```
  *
  * Handlers are invoked as plain functions, so `this` is `undefined`; the
  * declared `this: void` makes any use of it a type error.
  */
-export type DoHandler<Ctx, Args extends unknown[], Result> = (
+export type DoHandler<Context, Args extends unknown[], Result> = (
     this: void,
-    ctx: Ctx,
+    context: Context,
     ...args: Args
 ) => Result | Promise<Result>;
 
 /** A method entry in a Durable Object definition. */
-export type DoMethodEntry<Ctx> = DoHandler<Ctx, never[], unknown>;
+export type DoMethodEntry<Context> = DoHandler<Context, never[], unknown>;
 
 /** A map of method names to handlers. */
-export type DoMethods<Ctx> = Record<string, DoMethodEntry<Ctx>>;
+export type DoMethods<Context> = Record<string, DoMethodEntry<Context>>;
 
-/** The callable surface of one method, with `ctx` removed and the result awaited. */
+/** The callable surface of one method, with `context` removed and the result awaited. */
 export type DoPublicMethod<Entry> = Entry extends (
-    ctx: never,
+    context: never,
     ...args: infer Args
 ) => infer Result
     ? (...args: Args) => Promise<Awaited<Result>>
@@ -51,15 +61,15 @@ export const DO_DEFINITION: unique symbol = Symbol.for(
  *
  * @internal
  */
-export const invokeMethod = async <Ctx, Result>(
-    handler: DoHandler<Ctx, never[], unknown>,
-    ctx: Ctx,
+export const invokeMethod = async <Context, Result>(
+    handler: DoHandler<Context, never[], unknown>,
+    context: Context,
     args: readonly unknown[]
 ): Promise<Result> => {
     const callable = handler as unknown as (
-        ctx: Ctx,
+        context: Context,
         ...args: unknown[]
     ) => unknown;
 
-    return (await callable(ctx, ...args)) as Result;
+    return (await callable(context, ...args)) as Result;
 };

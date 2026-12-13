@@ -3,7 +3,7 @@ title: Durable Objects
 description: Defining a Durable Object, calling it through typed stubs, and testing it.
 ---
 
-`defineDurableObject` turns a plain definition object into a `DurableObject<Env>` subclass. Every handler receives `ctx` as its first argument, so callers never pass one.
+`defineDurableObject` turns a plain definition object into a `DurableObject<Env>` subclass. Every handler receives `context` as its first argument, so callers never pass one.
 
 ## Definition
 
@@ -13,10 +13,10 @@ import { defineDurableObject } from "@cffn/cffn";
 export const Counter = defineDurableObject({
     vars: { hits: 0 },
     methods: {
-        increment(ctx, by: number) {
-            ctx.vars.hits += by;
+        increment({ vars }, by: number) {
+            vars.hits += by;
 
-            return ctx.vars.hits;
+            return vars.hits;
         },
     },
 });
@@ -26,23 +26,23 @@ export const Counter = defineDurableObject({
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `methods` | `{ [name]: (ctx, ...args) => Result }` | Your RPC handlers, where `ctx` is the definition's `DoContext`. Each one is exposed on the instance as `(...args) => Promise<Awaited<Result>>`. |
+| `methods` | `{ [name]: (context, ...args) => Result }` | Your RPC handlers, where `context` is the definition's `DoContext`. Each one is exposed on the instance as `(...args) => Promise<Awaited<Result>>`. |
 | `vars` | `Vars \| (state, env) => Vars` | State that belongs to one active instance. `state` is Cloudflare's `DurableObjectState`. See [vars](#vars). |
-| `init` / `setup` | `(ctx) => void \| Promise<void>` | Runs inside `DurableObjectState.blockConcurrencyWhile(...)`, before any RPC, alarm, fetch, or WebSocket event. If you set both, `init` wins. |
-| `alarm` | `(ctx, alarmInfo?) => void \| Promise<void>` | Runs when a scheduled alarm fires. |
-| `fetch` | `(ctx, request) => Response \| Promise<Response>` | Handles the calls made through `stub.fetch(...)`. |
-| `connect` | `(ctx, socket) => void \| Promise<void>` | Handles inbound raw TCP from `stub.connect(...)`. Public beta. |
+| `init` / `setup` | `(context) => void \| Promise<void>` | Runs inside `DurableObjectState.blockConcurrencyWhile(...)`, before any RPC, alarm, fetch, or WebSocket event. If you set both, `init` wins. |
+| `alarm` | `(context, alarmInfo?) => void \| Promise<void>` | Runs when a scheduled alarm fires. |
+| `fetch` | `(context, request) => Response \| Promise<Response>` | Handles the calls made through `stub.fetch(...)`. |
+| `connect` | `(context, socket) => void \| Promise<void>` | Handles inbound raw TCP from `stub.connect(...)`. Public beta. |
 | `websocket` | `{ message?, close?, error? }` | Handlers for hibernatable WebSockets. |
 
 The runtime reserves several method names: `fetch`, `connect`, `alarm`, `webSocketMessage`, `webSocketClose`, `webSocketError`, `dup`, and `constructor`, plus `id`, `name`, and `then`. A method named with any of them fails at definition time, so use the definition fields above for lifecycle events.
 
 ### `DoContext`
 
-Every handler receives `ctx`, the current Durable Object's context. This is not the Workers `ExecutionContext` a Worker entrypoint gets as its own `ctx`: inside a definition, `ctx` is always this interface, and the raw `DurableObjectState` it wraps is `ctx.state`.
+Every handler receives `context`, the current Durable Object's context. This is not the Workers `ExecutionContext` a Worker entrypoint gets as its own `ctx`: inside a definition, `context` is always this interface, and the raw `DurableObjectState` it wraps is `context.ctx`.
 
 ```ts
 interface DoContext<Env, Vars> {
-    readonly state: DurableObjectState;
+    readonly ctx: DurableObjectState;
     readonly env: Env;
     readonly id: DurableObjectId;
     readonly storage: DurableObjectStorage;
@@ -50,12 +50,24 @@ interface DoContext<Env, Vars> {
 }
 ```
 
-`state`, `env`, `id`, and `storage` are the Cloudflare surfaces you already know. `vars` holds the value from your definition.
+`ctx`, `env`, `id`, and `storage` are the Cloudflare surfaces you already know. `vars` holds the value from your definition.
+
+Destructure `context` in the parameter list when a handler only needs some fields:
+
+```ts
+methods: {
+    increment({ vars }, by: number) {
+        vars.hits += by;
+
+        return vars.hits;
+    },
+},
+```
 
 <Callout title="Env is inferred">
 `Env` defaults to `Cloudflare.Env`, so the generated binding types reach every
 handler without a type argument. If you use a hand-written interface instead,
-annotate one handler context — `init: (ctx: DoContext<MyEnv, MyVars>) => ...` —
+annotate one handler context — `init: (context: DoContext<MyEnv, MyVars>) => ...` —
 and the rest of the definition follows.
 
 Do not pass only `<MyEnv>`. TypeScript fills the remaining generics with their defaults, which degrades `vars` to `undefined` in handlers.
@@ -74,10 +86,10 @@ A plain value is deep-cloned with `structuredClone` once per instance, so two ob
 const Counter = defineDurableObject({
     vars: { hits: 0, recent: [] as number[] },
     methods: {
-        hit(ctx) {
-            ctx.vars.recent.push(++ctx.vars.hits);
+        hit(context) {
+            context.vars.recent.push(++context.vars.hits);
 
-            return ctx.vars.hits;
+            return context.vars.hits;
         },
     },
 });
@@ -103,7 +115,7 @@ const Session = defineDurableObject({
         cache: new WeakMap<object, string>(),
     }),
     methods: {
-        greeting: (ctx) => ctx.vars.greeting,
+        greeting: (context) => context.vars.greeting,
     },
 });
 ```
@@ -119,13 +131,13 @@ Arguments and results cross the RPC boundary as structured-cloneable values. To 
 ```ts
 const Store = defineDurableObject({
     methods: {
-        async put(ctx, key: string, value: string) {
-            await ctx.storage.put(key, value);
+        async put(context, key: string, value: string) {
+            await context.storage.put(key, value);
 
             return { key, value };
         },
-        async get(ctx, key: string) {
-            return await ctx.storage.get<string>(key);
+        async get(context, key: string) {
+            return await context.storage.get<string>(key);
         },
     },
 });
@@ -138,14 +150,14 @@ const Store = defineDurableObject({
 ```ts
 const Counter = defineDurableObject({
     vars: { total: 0 },
-    init: async (ctx) => {
-        ctx.vars.total = (await ctx.storage.get<number>("total")) ?? 0;
+    init: async (context) => {
+        context.vars.total = (await context.storage.get<number>("total")) ?? 0;
     },
     methods: {
-        async increment(ctx, by: number) {
-            const total = ctx.vars.total + by;
-            ctx.vars.total = total;
-            await ctx.storage.put("total", total);
+        async increment(context, by: number) {
+            const total = context.vars.total + by;
+            context.vars.total = total;
+            await context.storage.put("total", total);
 
             return total;
         },
@@ -157,33 +169,33 @@ const Counter = defineDurableObject({
 
 ## Alarms
 
-`alarm` runs only after you call `ctx.storage.setAlarm(...)`. Like every handler, it is awaited, and it must tolerate retries.
+`alarm` runs only after you call `context.storage.setAlarm(...)`. Like every handler, it is awaited, and it must tolerate retries.
 
 ```ts
 const Counter = defineDurableObject({
     vars: { lastAlarmAt: null as number | null },
     methods: {
-        async scheduleReset(ctx, delayMs: number) {
+        async scheduleReset(context, delayMs: number) {
             const scheduledAt = Date.now() + Math.max(0, delayMs);
-            await ctx.storage.setAlarm(scheduledAt);
+            await context.storage.setAlarm(scheduledAt);
 
             return { scheduledAt };
         },
     },
-    alarm: async (ctx, info) => {
-        ctx.vars.lastAlarmAt = info?.scheduledTime ?? Date.now();
-        await ctx.storage.put("lastAlarmAt", ctx.vars.lastAlarmAt);
+    alarm: async (context, info) => {
+        context.vars.lastAlarmAt = info?.scheduledTime ?? Date.now();
+        await context.storage.put("lastAlarmAt", context.vars.lastAlarmAt);
     },
 });
 ```
 
 ## fetch and WebSockets
 
-`fetch` receives the calls made through `stub.fetch(...)`. To get hibernation, hand the server socket to `ctx.state.acceptWebSocket(...)`, and the `websocket` handlers run when the object wakes. `vars` does not survive hibernation, so put per-socket state in `ws.serializeAttachment(...)` or in storage.
+`fetch` receives the calls made through `stub.fetch(...)`. To get hibernation, hand the server socket to `context.ctx.acceptWebSocket(...)`, and the `websocket` handlers run when the object wakes. `vars` does not survive hibernation, so put per-socket state in `ws.serializeAttachment(...)` or in storage.
 
 ```ts
 const Chat = defineDurableObject({
-    fetch: (ctx, request) => {
+    fetch: (context, request) => {
         if (request.headers.get("Upgrade") !== "websocket") {
             return Response.json({ url: request.url });
         }
@@ -191,15 +203,15 @@ const Chat = defineDurableObject({
         const pair = new WebSocketPair();
         const [client, server] = Object.values(pair);
 
-        ctx.state.acceptWebSocket(server);
+        context.ctx.acceptWebSocket(server);
 
         return new Response(null, { status: 101, webSocket: client });
     },
     websocket: {
-        message: (_ctx, ws, message) => {
+        message: (_context, ws, message) => {
             ws.send(`echo:${String(message)}`);
         },
-        error: (_ctx, _ws, error) => {
+        error: (_context, _ws, error) => {
             console.error("socket error", error);
         },
     },
@@ -212,7 +224,7 @@ On compatibility dates before `2026-04-07`, call `ws.close(code, reason)` yourse
 
 ## Typed stubs
 
-`getDoStub` strips the definition's `ctx` from each method, so every call returns `Promise<Awaited<Result>>`.
+`getDoStub` strips the definition's `context` from each method, so every call returns `Promise<Awaited<Result>>`.
 
 ```ts
 import { getDoStub } from "@cffn/cffn";
@@ -259,7 +271,7 @@ it("increments in vars", async () => {
 });
 ```
 
-The harness exposes `ctx` (the `DoContext`, which carries the mock `DurableObjectState` as `ctx.state`), `env`, `vars`, `ready`, and `call(name, ...args)` typed with the definition's arguments and results, plus `alarm`, `fetch`, `connect`, and `websocket.message/close/error`. Each runner maps to one definition field, and calling the runner for a handler you did not declare throws.
+The harness exposes `context` (the `DoContext`, which carries the mock `DurableObjectState` as `context.ctx`), `env`, `vars`, `ready`, and `call(name, ...args)` typed with the definition's arguments and results, plus `alarm`, `fetch`, `connect`, and `websocket.message/close/error`. Each runner maps to one definition field, and calling the runner for a handler you did not declare throws.
 
 The harness provides an in-memory key/value `storage`, a mock `blockConcurrencyWhile`, and mock `acceptWebSocket`/`getWebSockets`. It does not implement SQL, facets, bookmarks, synchronous storage, or real sockets. Pass `options.state` to supply a different state surface.
 
@@ -295,7 +307,7 @@ With `@cloudflare/vitest-plugin` you do not need the alias, and you can test aga
 
 ## Edge cases
 
-- **No `this`.** Handlers are called as plain functions, so `this` is `undefined` inside every handler, `init` included. The types declare `this: void`, which turns `this.something` into a compile error. Read the instance from `ctx`: `ctx.state` is the raw `DurableObjectState`, and `ctx.env`, `ctx.id`, `ctx.storage`, and `ctx.vars` are the same values the class holds.
+- **No `this`.** Handlers are called as plain functions, so `this` is `undefined` inside every handler, `init` included. The types declare `this: void`, which turns `this.something` into a compile error. Read the instance from `context`: `context.ctx` is the raw `DurableObjectState`, and `context.env`, `context.id`, `context.storage`, and `context.vars` are the same values the class holds.
 - **Prototype surface.** Wrappers live on the class prototype, so export the class value itself.
 - **Hibernation.** WebSocket handlers run after a wake, but `vars` starts over. Use attachments or storage.
 - **No shutdown hook.** Write durable state incrementally, because there is no eviction callback to flush it on.

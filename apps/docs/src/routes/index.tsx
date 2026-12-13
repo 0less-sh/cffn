@@ -26,9 +26,9 @@ const HERO_CODE = `import { defineDurableObject, getDoStub } from "@cffn/cffn";
 export const Counter = defineDurableObject({
   vars: { hits: 0 },
   methods: {
-    increment(ctx, by: number) {
-      ctx.vars.hits += by;
-      return ctx.vars.hits;
+    increment({ vars }, by: number) {
+      vars.hits += by;
+      return vars.hits;
     },
   },
 });
@@ -58,16 +58,16 @@ const CLASS_CODE = `export class Counter extends DurableObject<Env> {
 const DURABLE_OBJECT_CODE = `export const Counter = defineDurableObject({
   vars: { hits: 0 },
 
-  init: async (ctx) => {
-    const stored = await ctx.storage.get<number>("hits");
-    ctx.vars.hits = stored ?? 0;
+  init: async ({ storage, vars }) => {
+    const stored = await storage.get<number>("hits");
+    vars.hits = stored ?? 0;
   },
 
   methods: {
-    async increment(ctx, by: number) {
-      ctx.vars.hits += by;
-      await ctx.storage.put("hits", ctx.vars.hits);
-      return ctx.vars.hits;
+    async increment({ storage, vars }, by: number) {
+      vars.hits += by;
+      await storage.put("hits", vars.hits);
+      return vars.hits;
     }
   },
 });`;
@@ -115,7 +115,7 @@ const FEATURES = [
     {
         icon: Braces,
         title: "Typed RPC by construction",
-        body: "Methods are declared once. The compiled class exposes them, and getDoStub removes the definition's ctx while turning every result into Promise<Awaited<Result>>.",
+        body: "Methods are declared once. The compiled class exposes them, and getDoStub removes the definition's context while turning every result into Promise<Awaited<Result>>.",
     },
     {
         icon: Layers,
@@ -125,7 +125,7 @@ const FEATURES = [
     {
         icon: ShieldCheck,
         title: "init blocks concurrency",
-        body: "Your initializer runs inside ctx.blockConcurrencyWhile before any RPC, alarm, fetch, or WebSocket event. No lazy-init races.",
+        body: "Your initializer runs inside context.blockConcurrencyWhile before any RPC, alarm, fetch, or WebSocket event. No lazy-init races.",
     },
     {
         icon: Terminal,
@@ -419,7 +419,7 @@ const StubShowcase = () => (
                 <p className="text-fd-muted-foreground mt-3">
                     getDoStub resolves the target and returns the namespace
                     stub; getWorkflowStub returns the binding itself. Both read
-                    the compiled class, strip ctx, and carry results through
+                    the compiled class, strip context, and carry results through
                     Awaited — no proxy, no lost identity.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">

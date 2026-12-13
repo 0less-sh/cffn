@@ -54,7 +54,7 @@ export interface TestDoCtx<
     Methods extends DoMethods<DoContext<Env, Vars>>,
 > {
     /** The context handed to handlers, including the mock `DurableObjectState`. */
-    readonly ctx: DoContext<Env, Vars>;
+    readonly context: DoContext<Env, Vars>;
     readonly env: Env;
     readonly vars: Vars;
     /** Resolves after `init`/`setup` completes; rejects if it throws. */
@@ -373,8 +373,8 @@ const createTestDoCtxImpl = (
         ? optionVars
         : resolveVars(definition.vars, state, env as unknown);
 
-    const ctx: DoContext<unknown, unknown> = {
-        state,
+    const context: DoContext<unknown, unknown> = {
+        ctx: state,
         env,
         id: state.id,
         storage: state.storage,
@@ -385,7 +385,7 @@ const createTestDoCtxImpl = (
 
     const ready = state.blockConcurrencyWhile(async () => {
         if (initHandler !== undefined) {
-            await initHandler(ctx);
+            await initHandler(context);
         }
     });
 
@@ -402,7 +402,7 @@ const createTestDoCtxImpl = (
 
         await ready;
 
-        return await invokeMethod(entry, ctx, args);
+        return await invokeMethod(entry, context, args);
     };
 
     // Handlers are read and invoked detached: calling `definition.alarm(...)`
@@ -427,7 +427,7 @@ const createTestDoCtxImpl = (
 
             await ready;
 
-            return await handler(ctx, ...args);
+            return await handler(context, ...args);
         };
 
     const alarm = defineRunner(() => definition.alarm, "alarm");
@@ -450,7 +450,7 @@ const createTestDoCtxImpl = (
     };
 
     return {
-        ctx,
+        context,
         env,
         vars,
         ready,

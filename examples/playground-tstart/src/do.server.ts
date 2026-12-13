@@ -11,21 +11,21 @@ import type { WorkflowLog } from "./types.ts";
 export const Counter = defineDurableObject({
     vars: { hits: 0, total: 0 },
 
-    init: async (ctx) => {
-        ctx.vars.total = (await ctx.storage.get<number>("total")) ?? 0;
+    init: async ({ storage, vars }) => {
+        vars.total = (await storage.get<number>("total")) ?? 0;
     },
 
     methods: {
-        async increment(ctx, by: number) {
-            ctx.vars.hits += by;
-            ctx.vars.total += by;
-            await ctx.storage.put("total", ctx.vars.total);
+        async increment({ storage, vars }, by: number) {
+            vars.hits += by;
+            vars.total += by;
+            await storage.put("total", vars.total);
 
-            return { hits: ctx.vars.hits, total: ctx.vars.total };
+            return { hits: vars.hits, total: vars.total };
         },
 
-        state(ctx) {
-            return { hits: ctx.vars.hits, total: ctx.vars.total };
+        state({ vars }) {
+            return { hits: vars.hits, total: vars.total };
         },
     },
 });

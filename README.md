@@ -23,10 +23,10 @@ import { defineDurableObject, getDoStub } from "@cffn/cffn";
 export const Counter = defineDurableObject({
     vars: { hits: 0 },
     methods: {
-        increment(ctx, by: number) {
-            ctx.vars.hits += by;
+        increment({ vars }, by: number) {
+            vars.hits += by;
 
-            return ctx.vars.hits;
+            return vars.hits;
         },
     },
 });
@@ -36,7 +36,7 @@ const counter = getDoStub(Counter, env.COUNTER, "global");
 const hits = await counter.increment(1); // number
 ```
 
-`Counter` is a real `DurableObject<Env>` subclass — export it and declare the binding like any Durable Object. Inside a definition, `ctx` is the instance's [`DoContext`](packages/cffn/README.md), not the Worker's `ExecutionContext`. `getDoStub` removes `ctx` from every method and types the rest.
+`Counter` is a real `DurableObject<Env>` subclass — export it and declare the binding like any Durable Object. Inside a definition, `context` is the instance's [`DoContext`](packages/cffn/README.md), not the Worker's `ExecutionContext`; destructure it in the parameter list to take only the fields a handler needs. `getDoStub` removes `context` from every method and types the rest.
 
 ## Workflows
 

@@ -15,22 +15,22 @@ import {
  * definition.
  *
  * This is not the Workers `ExecutionContext`: that object is the `ctx` a
- * Worker entrypoint receives. A handler's `ctx` is this interface, and the
- * raw Cloudflare state it wraps is `ctx.state`.
+ * Worker entrypoint receives. A handler's `context` is this interface, and
+ * the raw Cloudflare state it wraps is `context.ctx`.
  */
 export interface DoContext<Env, Vars> {
     /**
      * The underlying Cloudflare `DurableObjectState`.
      *
-     * Named `ctx.state` inside a handler because the handler argument is itself
-     * called `ctx`.
+     * Named `ctx` because the handler's `context` carries the raw Cloudflare
+     * `DurableObjectState` as `context.ctx`.
      */
-    readonly state: DurableObjectState;
+    readonly ctx: DurableObjectState;
     /** The Worker environment bindings for this instance. */
     readonly env: Env;
-    /** The Durable Object ID (`ctx.id`). */
+    /** The Durable Object ID (`context.id`). */
     readonly id: DurableObjectId;
-    /** The transactional storage handle (`ctx.storage`). */
+    /** The transactional storage handle (`context.storage`). */
     readonly storage: DurableObjectStorage;
     /**
      * Per-instance vars created by the definition's `vars`.
@@ -282,7 +282,7 @@ const compile = <Env, Vars, Methods extends DoMethods<DoContext<Env, Vars>>>(
             const vars = resolveVars(varsSource, ctx, env);
 
             const context: DoContext<Env, Vars> = {
-                state: ctx,
+                ctx,
                 env,
                 id: ctx.id,
                 storage: ctx.storage,
@@ -389,9 +389,9 @@ const defineDurableObjectImpl = (definition: unknown): unknown =>
  * export const Counter = defineDurableObject({
  *   vars: { hits: 0 },
  *   methods: {
- *     hit(ctx) {
- *       ctx.vars.hits++;
- *       return ctx.vars.hits;
+ *     hit(context) {
+ *       context.vars.hits++;
+ *       return context.vars.hits;
  *     },
  *   },
  * });
@@ -399,7 +399,7 @@ const defineDurableObjectImpl = (definition: unknown): unknown =>
  *
  * `Env` defaults to `Cloudflare.Env`, so generated Worker binding types apply
  * without a type argument. To use a different environment type, annotate a
- * handler context (for example `init: (ctx: DoContext<MyEnv, MyVars>) => ...`)
+ * handler context (for example `init: (context: DoContext<MyEnv, MyVars>) => ...`)
  * or annotate both the `env` parameter and the return type of a `vars`
  * factory. Passing only `Env` as a type argument is not supported by
  * TypeScript's inference: the remaining generics fall back to their defaults.

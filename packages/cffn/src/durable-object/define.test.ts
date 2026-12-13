@@ -26,22 +26,22 @@ const env: TestEnv = { GREETING: "hello" };
 
 const Counter = defineDurableObject({
     vars: (): CounterVars => ({ hits: 0 }),
-    init: (ctx) => {
-        ctx.vars.hits = 10;
+    init: (context) => {
+        context.vars.hits = 10;
     },
     methods: {
-        increment(ctx, by: number) {
-            ctx.vars.hits += by;
+        increment(context, by: number) {
+            context.vars.hits += by;
 
-            return ctx.vars.hits;
+            return context.vars.hits;
         },
-        async greet(ctx, name: string) {
-            return `${ctx.env.GREETING}, ${name}: ${ctx.vars.hits}`;
+        async greet(context, name: string) {
+            return `${context.env.GREETING}, ${name}: ${context.vars.hits}`;
         },
-        contextInfo(ctx) {
+        contextInfo(context) {
             return {
-                id: ctx.id.toString(),
-                hasStorage: typeof ctx.storage.get === "function",
+                id: context.id.toString(),
+                hasStorage: typeof context.storage.get === "function",
             };
         },
     },
@@ -72,11 +72,11 @@ describe(defineDurableObject, () => {
         const Template = defineDurableObject({
             vars: { hits: 0, tags: [] as string[] },
             methods: {
-                hit(ctx) {
-                    ctx.vars.hits += 1;
-                    ctx.vars.tags.push("hit");
+                hit(context) {
+                    context.vars.hits += 1;
+                    context.vars.tags.push("hit");
 
-                    return ctx.vars;
+                    return context.vars;
                 },
             },
         });
@@ -156,11 +156,11 @@ describe(defineDurableObject, () => {
     it("supports setup as an alias for init", async () => {
         const Setup = defineDurableObject({
             vars: () => ({ ready: false }),
-            setup: (ctx) => {
-                ctx.vars.ready = true;
+            setup: (context) => {
+                context.vars.ready = true;
             },
             methods: {
-                isReady: (ctx) => ctx.vars.ready,
+                isReady: (context) => context.vars.ready,
             },
         });
 
@@ -173,10 +173,10 @@ describe(defineDurableObject, () => {
         const Direct = defineDurableObject({
             vars: () => ({ pings: 0 }),
             methods: {
-                ping(ctx) {
-                    ctx.vars.pings += 1;
+                ping(context) {
+                    context.vars.pings += 1;
 
-                    return ctx.vars.pings;
+                    return context.vars.pings;
                 },
             },
         });
@@ -229,46 +229,46 @@ describe(defineDurableObject, () => {
 
         const Probe = defineDurableObject({
             vars: () => ({ hits: 0 }),
-            init(ctx) {
+            init(context) {
                 // `this` is `void`, which is assignable to `unknown`, so the
                 // receiver can be captured and asserted at runtime.
                 lifecycles.push(this);
-                contexts.push(ctx);
+                contexts.push(context);
             },
-            alarm(ctx) {
+            alarm(context) {
                 lifecycles.push(this);
-                contexts.push(ctx);
+                contexts.push(context);
             },
-            fetch(ctx) {
+            fetch(context) {
                 lifecycles.push(this);
-                contexts.push(ctx);
+                contexts.push(context);
 
-                return new Response(String(ctx.vars.hits));
+                return new Response(String(context.vars.hits));
             },
-            connect(ctx) {
+            connect(context) {
                 lifecycles.push(this);
-                contexts.push(ctx);
+                contexts.push(context);
             },
             methods: {
-                increment(ctx) {
+                increment(context) {
                     methods.push(this);
-                    contexts.push(ctx);
+                    contexts.push(context);
 
-                    return ctx.vars.hits + 1;
+                    return context.vars.hits + 1;
                 },
             },
             websocket: {
-                message(ctx) {
+                message(context) {
                     websockets.push(this);
-                    contexts.push(ctx);
+                    contexts.push(context);
                 },
-                close(ctx) {
+                close(context) {
                     websockets.push(this);
-                    contexts.push(ctx);
+                    contexts.push(context);
                 },
-                error(ctx) {
+                error(context) {
                     websockets.push(this);
-                    contexts.push(ctx);
+                    contexts.push(context);
                 },
             },
         });
@@ -300,17 +300,19 @@ describe(defineDurableObject, () => {
         ]);
         expect(websockets).toStrictEqual([undefined, undefined, undefined]);
         expect(contexts).toHaveLength(8);
-        expect(contexts.every((ctx) => ctx === test.ctx)).toBeTruthy();
+        expect(
+            contexts.every((context) => context === test.context)
+        ).toBeTruthy();
     });
 
-    it("supports plain object methods with contextual ctx typing", async () => {
+    it("supports plain object methods with contextual typing", async () => {
         const Factory = defineDurableObject({
             vars: () => ({ total: 0 }),
             methods: {
-                add(ctx, a: number, b: number) {
-                    ctx.vars.total += a + b;
+                add(context, a: number, b: number) {
+                    context.vars.total += a + b;
 
-                    return ctx.vars.total;
+                    return context.vars.total;
                 },
             },
         });
@@ -330,32 +332,35 @@ describe(defineDurableObject, () => {
                 closed: 0,
                 errors: 0,
             }),
-            connect: (ctx) => {
-                ctx.vars.connections++;
+            connect: (context) => {
+                context.vars.connections++;
             },
-            alarm: async (ctx, info) => {
-                ctx.vars.alarms++;
-                await ctx.storage.put("lastAlarm", info?.scheduledTime ?? 0);
+            alarm: async (context, info) => {
+                context.vars.alarms++;
+                await context.storage.put(
+                    "lastAlarm",
+                    info?.scheduledTime ?? 0
+                );
             },
-            fetch: (ctx, request) =>
+            fetch: (context, request) =>
                 new Response(
-                    `${ctx.env.GREETING}:${new URL(request.url).pathname}`
+                    `${context.env.GREETING}:${new URL(request.url).pathname}`
                 ),
             websocket: {
-                message: (ctx, _ws, message) => {
+                message: (context, _ws, message) => {
                     if (typeof message === "string") {
-                        ctx.vars.messages.push(message);
+                        context.vars.messages.push(message);
                     }
                 },
-                close: (ctx) => {
-                    ctx.vars.closed++;
+                close: (context) => {
+                    context.vars.closed++;
                 },
-                error: (ctx) => {
-                    ctx.vars.errors++;
+                error: (context) => {
+                    context.vars.errors++;
                 },
             },
             methods: {
-                snapshot: (ctx) => ctx.vars,
+                snapshot: (context) => context.vars,
             },
         });
 
@@ -406,25 +411,25 @@ describe(defineDurableObject, () => {
         const seen: unknown[] = [];
 
         const Args = defineDurableObject({
-            alarm: (_ctx, info) => {
+            alarm: (_context, info) => {
                 seen.push(info);
             },
-            fetch: (_ctx, incoming) => {
+            fetch: (_context, incoming) => {
                 seen.push(incoming);
 
                 return new Response("ok");
             },
-            connect: (_ctx, connection) => {
+            connect: (_context, connection) => {
                 seen.push(connection);
             },
             websocket: {
-                message: (_ctx, webSocket, message) => {
+                message: (_context, webSocket, message) => {
                     seen.push(webSocket, message);
                 },
-                close: (_ctx, webSocket, code, reason, wasClean) => {
+                close: (_context, webSocket, code, reason, wasClean) => {
                     seen.push(webSocket, code, reason, wasClean);
                 },
-                error: (_ctx, webSocket, websocketError) => {
+                error: (_context, webSocket, websocketError) => {
                     seen.push(webSocket, websocketError);
                 },
             },
@@ -659,15 +664,15 @@ describe(defineDurableObject, () => {
     it("re-runs init and resets vars when the instance restarts", async () => {
         const Restart = defineDurableObject({
             vars: () => ({ hits: 0 }),
-            init: async (ctx) => {
+            init: async (context) => {
                 const constructions =
-                    (await ctx.storage.get<number>("constructions")) ?? 0;
+                    (await context.storage.get<number>("constructions")) ?? 0;
 
-                await ctx.storage.put("constructions", constructions + 1);
-                ctx.vars.hits = 100;
+                await context.storage.put("constructions", constructions + 1);
+                context.vars.hits = 100;
             },
             methods: {
-                bump: (ctx) => ++ctx.vars.hits,
+                bump: (context) => ++context.vars.hits,
             },
         });
 
@@ -687,14 +692,14 @@ describe(defineDurableObject, () => {
     it("keeps setup from overriding init", async () => {
         const Both = defineDurableObject({
             vars: () => ({ source: "none" }),
-            init: (ctx) => {
-                ctx.vars.source = "init";
+            init: (context) => {
+                context.vars.source = "init";
             },
-            setup: (ctx) => {
-                ctx.vars.source = "setup";
+            setup: (context) => {
+                context.vars.source = "setup";
             },
             methods: {
-                source: (ctx) => ctx.vars.source,
+                source: (context) => context.vars.source,
             },
         });
 
@@ -752,7 +757,7 @@ describe(defineDurableObject, () => {
     it("defaults vars to undefined when the definition has none", async () => {
         const Bare = defineDurableObject({
             methods: {
-                read: (ctx) => ctx.vars,
+                read: (context) => context.vars,
             },
         });
 
@@ -769,14 +774,14 @@ describe(defineDurableObject, () => {
                 return { greet: () => `hi, ${doEnv.GREETING}` };
             },
             methods: {
-                greet: (ctx) => ctx.vars.greet(),
+                greet: (context) => context.vars.greet(),
             },
         });
 
         const test = createTestDoCtx(Factory, { env });
 
         await expect(test.call("greet")).resolves.toBe("hi, hello");
-        expect(test.ctx.state).toBe(seen[0]);
+        expect(test.context.ctx).toBe(seen[0]);
         expect(seen[1]).toBe(env);
     });
 
@@ -784,7 +789,8 @@ describe(defineDurableObject, () => {
         const vars = (): CounterVars => ({ hits: 0 });
 
         const methods = {
-            hit: (ctx: DoContext<TestEnv, CounterVars>) => ctx.vars.hits,
+            hit: (context: DoContext<TestEnv, CounterVars>) =>
+                context.vars.hits,
         };
 
         const Compiled = defineDurableObject({ vars, methods });

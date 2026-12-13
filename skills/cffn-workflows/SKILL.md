@@ -89,7 +89,7 @@ interface WorkflowContext<Env, Params> {
 
 Step handlers get these fields plus the native `step`, `attempt`, and `config`. `run`, `onStart`, `onComplete`, and `onError` also get `steps` and `runStep`.
 
-Unlike a Durable Object definition's handlers, where `ctx` is a `DoContext`, a Workflow handler's `ctx` is the standard Workers `ExecutionContext`.
+Unlike a Durable Object definition's handlers, where `context` is a `DoContext`, a Workflow handler's `ctx` is the standard Workers `ExecutionContext`.
 
 ## Lifecycle
 
