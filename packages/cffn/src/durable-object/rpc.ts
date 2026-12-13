@@ -61,15 +61,15 @@ export const DO_DEFINITION: unique symbol = Symbol.for(
  *
  * @internal
  */
-export const invokeMethod = async <Context, Result>(
+export const invokeMethod = <Context, Result>(
     handler: DoHandler<Context, never[], unknown>,
     context: Context,
     args: readonly unknown[]
-): Promise<Result> => {
+): Result | Promise<Result> => {
     const callable = handler as unknown as (
         context: Context,
         ...args: unknown[]
     ) => Result | Promise<Result>;
 
-    return await callable(context, ...args);
+    return callable(context, ...args);
 };

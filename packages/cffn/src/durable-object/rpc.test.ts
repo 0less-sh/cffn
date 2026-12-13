@@ -61,17 +61,17 @@ describe("method invocation", () => {
         ).rejects.toThrow(/unknown RPC/u);
     });
 
-    it("passes arguments through invokeMethod unchanged", async () => {
+    it("passes arguments through invokeMethod unchanged", () => {
         const context = { env };
         const args: unknown[] = [1, "two", { three: true }];
 
-        await expect(
+        expect(
             invokeMethod<typeof context, number>(
                 (_context, a: number, _b: string, _c: object) => a * 2,
                 context,
                 args
             )
-        ).resolves.toBe(2);
+        ).toBe(2);
     });
 
     it("exposes handlers only as RPC methods on the compiled instance", async () => {
