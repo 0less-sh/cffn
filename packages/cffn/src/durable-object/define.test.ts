@@ -125,6 +125,26 @@ describe(defineDurableObject, () => {
         expect(spy).toHaveBeenCalledOnce();
     });
 
+    it("skips blockConcurrencyWhile when vars are synchronous and init is absent", async () => {
+        const Fast = defineDurableObject({
+            vars: { hits: 0 },
+            methods: {
+                increment({ vars }) {
+                    vars.hits += 1;
+
+                    return vars.hits;
+                },
+            },
+        });
+
+        const mockState = state();
+        const spy = vi.spyOn(mockState, "blockConcurrencyWhile");
+        const instance = new Fast(mockState, env);
+
+        expect(spy).not.toHaveBeenCalled();
+        await expect(instance.increment()).resolves.toBe(1);
+    });
+
     it("blocks RPCs until an async init resolves", async () => {
         const { promise: gate, resolve: release } =
             Promise.withResolvers<void>();

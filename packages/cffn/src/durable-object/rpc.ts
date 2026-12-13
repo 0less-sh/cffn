@@ -69,7 +69,7 @@ export const invokeMethod = async <Context, Result>(
     const callable = handler as unknown as (
         context: Context,
         ...args: unknown[]
-    ) => unknown;
+    ) => Result | Promise<Result>;
 
-    return (await callable(context, ...args)) as Result;
+    return await callable(context, ...args);
 };

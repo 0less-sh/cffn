@@ -200,6 +200,22 @@ const cloneVars = <Value>(value: Value): Value => {
 };
 
 /**
+ * @internal
+ */
+export const isPromiseLike = (
+    value: unknown
+): value is PromiseLike<unknown> => {
+    if (
+        value === null ||
+        (typeof value !== "object" && typeof value !== "function")
+    ) {
+        return false;
+    }
+
+    return "then" in value && typeof value.then === "function";
+};
+
+/**
  * Resolves a definition's `vars` source for one instance.
  *
  * Value sources are deep-cloned per instance so separate instances in the same
@@ -260,9 +276,21 @@ const assertValidMethodNames = (names: readonly string[]): void => {
     }
 };
 
-interface RuntimeState<Env, Vars> {
-    readonly ready: Promise<DoContext<Env, Vars>>;
-}
+type RuntimeState<Env, Vars> =
+    | { readonly context: DoContext<Env, Vars> }
+    | { readonly ready: Promise<DoContext<Env, Vars>> };
+
+const createContext = <Env, Vars>(
+    ctx: DurableObjectState,
+    env: Env,
+    vars: Vars
+): DoContext<Env, Vars> => ({
+    ctx,
+    env,
+    id: ctx.id,
+    storage: ctx.storage,
+    vars,
+});
 
 const compile = <Env, Vars, Methods extends DoMethods<DoContext<Env, Vars>>>(
     definition: DoDefinition<Env, Vars, Methods>
@@ -291,16 +319,22 @@ const compile = <Env, Vars, Methods extends DoMethods<DoContext<Env, Vars>>>(
 
             const varsResult = resolveVars(varsSource, ctx, env);
 
-            const ready = ctx.blockConcurrencyWhile(async () => {
-                const vars = await varsResult;
+            // Nothing asynchronous to wait for: skip the input gate and make
+            // the context available to handlers synchronously.
+            if (initHandler === undefined && !isPromiseLike(varsResult)) {
+                states.set(this, {
+                    context: createContext(ctx, env, varsResult),
+                });
 
-                const context: DoContext<Env, Vars> = {
-                    ctx,
-                    env,
-                    id: ctx.id,
-                    storage: ctx.storage,
-                    vars,
-                };
+                return;
+            }
+
+            const ready = ctx.blockConcurrencyWhile(async () => {
+                const vars = isPromiseLike(varsResult)
+                    ? await varsResult
+                    : varsResult;
+
+                const context = createContext(ctx, env, vars);
 
                 if (initHandler !== undefined) {
                     await initHandler(context);
@@ -341,7 +375,10 @@ const compile = <Env, Vars, Methods extends DoMethods<DoContext<Env, Vars>>>(
             enumerable: false,
             writable: true,
             async value(this: object, ...args: unknown[]) {
-                const context = await getState(this).ready;
+                const state = getState(this);
+
+                const context =
+                    "context" in state ? state.context : await state.ready;
 
                 return await invokeMethod(invoke, context, args);
             },

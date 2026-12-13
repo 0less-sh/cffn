@@ -5,6 +5,7 @@ import {
     type ClassMethods,
     type DoContext,
     type DoDefinition,
+    isPromiseLike,
     resolveVars,
 } from "../durable-object/define.ts";
 import {
@@ -310,17 +311,6 @@ export const createMockDurableObjectState = (
 
 const isClassValue = (value: unknown): value is AnyDoClass =>
     typeof value === "function";
-
-const isPromiseLike = (value: unknown): value is PromiseLike<unknown> => {
-    if (
-        value === null ||
-        (typeof value !== "object" && typeof value !== "function")
-    ) {
-        return false;
-    }
-
-    return "then" in value && typeof value.then === "function";
-};
 
 interface DefinitionInput {
     readonly methods: unknown;
