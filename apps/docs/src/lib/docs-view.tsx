@@ -1,4 +1,3 @@
-import { createServerFn } from "@tanstack/react-start";
 import { useFumadocsLoader } from "fumadocs-core/source/client";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import {
@@ -12,44 +11,22 @@ import {
 import { Suspense, use } from "react";
 
 import { useMDXComponents } from "@/components/mdx";
+import { docsClient } from "@/lib/collections";
 import { baseOptions } from "@/lib/layout.shared";
-import { getPageImageUrl, gitConfig } from "@/lib/shared";
-import { docs, source } from "@/lib/source";
-
-export const loadPageTree = createServerFn({
-    method: "GET",
-}).handler(async () => {
-    const pageTree = source.getPageTree();
-
-    return { pageTree: await source.serializePageTree(pageTree) };
-});
-
-export const loadDocsPage = createServerFn({
-    method: "GET",
-})
-    .validator((slugs: string[]) => slugs)
-    .handler(({ data: slugs }) => {
-        const page = source.getPage(slugs);
-
-        if (!page) {
-            return null;
-        }
-
-        return {
-            path: page.path,
-            markdownUrl: `${page.url}.md`,
-            imageUrl: getPageImageUrl(page).url,
-        };
-    });
+import { gitConfig } from "@/lib/shared";
 
 export const DocsPageView = ({
     path,
     markdownUrl,
+    title,
+    description,
 }: {
     path: string;
     markdownUrl: string;
+    title: string;
+    description?: string;
 }) => {
-    const page = docs.getPage(path);
+    const page = docsClient.getPage(path);
 
     if (!page) {
         throw new Error(`unknown page: ${path}`);
@@ -60,8 +37,8 @@ export const DocsPageView = ({
 
     return (
         <DocsPage toc={toc}>
-            <DocsTitle>{page.title}</DocsTitle>
-            <DocsDescription>{page.description}</DocsDescription>
+            <DocsTitle>{title}</DocsTitle>
+            <DocsDescription>{description}</DocsDescription>
             <div className="-mt-4 flex flex-row items-center gap-2 border-b pb-6">
                 <MarkdownCopyButton markdownUrl={markdownUrl} />
                 <ViewOptionsPopover
@@ -77,9 +54,11 @@ export const DocsPageView = ({
 };
 
 interface DocsRouteData {
+    readonly description?: string;
     readonly markdownUrl: string;
     readonly pageTree: Parameters<typeof DocsLayout>[0]["tree"];
     readonly path: string;
+    readonly title: string;
 }
 
 export const DocsRouteView = ({ data }: { readonly data: DocsRouteData }) => {
@@ -88,7 +67,12 @@ export const DocsRouteView = ({ data }: { readonly data: DocsRouteData }) => {
     return (
         <DocsLayout {...baseOptions()} tree={pageTree}>
             <Suspense>
-                <DocsPageView path={data.path} markdownUrl={data.markdownUrl} />
+                <DocsPageView
+                    path={data.path}
+                    markdownUrl={data.markdownUrl}
+                    title={data.title}
+                    description={data.description}
+                />
             </Suspense>
         </DocsLayout>
     );
