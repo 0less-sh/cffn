@@ -68,6 +68,21 @@ describe(defineDurableObject, () => {
         expect(info.hasStorage).toBeTruthy();
     });
 
+    it("exposes the raw DurableObjectState as context.ctx", async () => {
+        const Probe = defineDurableObject({
+            methods: {
+                raw({ ctx }) {
+                    return ctx;
+                },
+            },
+        });
+
+        const mockState = state();
+        const instance = new Probe(mockState, env);
+
+        await expect(instance.raw()).resolves.toBe(mockState);
+    });
+
     it("accepts a plain object for vars and clones it per instance", async () => {
         const Template = defineDurableObject({
             vars: { hits: 0, tags: [] as string[] },
@@ -143,6 +158,33 @@ describe(defineDurableObject, () => {
 
         expect(spy).not.toHaveBeenCalled();
         await expect(instance.increment()).resolves.toBe(1);
+    });
+
+    it("returns promises and rejects sync handler errors on the fast path", async () => {
+        const Fast = defineDurableObject({
+            vars: () => ({ hits: 0 }),
+            methods: {
+                increment({ vars }) {
+                    vars.hits += 1;
+
+                    return vars.hits;
+                },
+                fail() {
+                    throw new Error("sync failure");
+                },
+            },
+        });
+
+        const mockState = state();
+        const spy = vi.spyOn(mockState, "blockConcurrencyWhile");
+        const instance = new Fast(mockState, env);
+
+        expect(spy).not.toHaveBeenCalled();
+
+        const result = instance.increment();
+        expect(result).toBeInstanceOf(Promise);
+        await expect(result).resolves.toBe(1);
+        await expect(instance.fail()).rejects.toThrow("sync failure");
     });
 
     it("blocks RPCs until an async init resolves", async () => {
@@ -673,6 +715,35 @@ describe(defineDurableObject, () => {
             "init",
             "read",
         ]);
+    });
+
+    it("waits for a promise-returning vars factory before handlers", async () => {
+        const deferredVars = Promise.withResolvers<{ hits: number }>();
+
+        const Deferred = defineDurableObject({
+            // oxlint-disable-next-line typescript/promise-function-async -- Exercise a non-async factory that returns a promise.
+            vars: () => deferredVars.promise,
+            methods: {
+                read({ vars: value }) {
+                    return value.hits;
+                },
+            },
+        });
+
+        const mockState = state();
+        const spy = vi.spyOn(mockState, "blockConcurrencyWhile");
+        const instance = new Deferred(mockState, env);
+
+        expect(spy).toHaveBeenCalledOnce();
+
+        const result = instance.read();
+
+        await expect(
+            Promise.race([result, Promise.resolve("pending")])
+        ).resolves.toBe("pending");
+
+        deferredVars.resolve({ hits: 4 });
+        await expect(result).resolves.toBe(4);
     });
 
     it("surfaces async vars failures through the first handler", async () => {

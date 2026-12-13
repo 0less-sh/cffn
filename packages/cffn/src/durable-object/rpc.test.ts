@@ -74,6 +74,14 @@ describe("method invocation", () => {
         ).toBe(2);
     });
 
+    it("forwards an async handler result", async () => {
+        const context = { env };
+
+        await expect(
+            invokeMethod<typeof context, number>(async () => 2, context, [])
+        ).resolves.toBe(2);
+    });
+
     it("exposes handlers only as RPC methods on the compiled instance", async () => {
         const Counter = defineDurableObject({
             vars: () => ({ hits: 0 }),
