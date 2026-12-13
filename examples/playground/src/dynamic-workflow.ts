@@ -1,5 +1,5 @@
 import {
-    defineDynamicWorkflow,
+    dynamicWorkflow,
     getDynamicWorkflowRunner,
 } from "@cffn/cffn/dynamic-workflows";
 
@@ -35,7 +35,7 @@ const createTenantStub = (env: Env, tenantId: string) =>
  * Loader. `metadata` is stored on the instance payload, so the same tenant
  * module is loaded again after hibernation or a restart.
  */
-export const DynamicOrders = defineDynamicWorkflow<Env, TenantMetadata>()({
+export const DynamicOrders = dynamicWorkflow<Env, TenantMetadata>()({
     load: ({ env, metadata }) => {
         const stub = createTenantStub(env, metadata.tenantId);
 

@@ -5,7 +5,7 @@ description: Route durable Workflow execution into per-tenant code loaded with W
 
 Dynamic Workflows run different workflow code per tenant, request, or agent from one dispatcher Worker. Cloudflare's [`@cloudflare/dynamic-workflows`](https://developers.cloudflare.com/dynamic-workers/usage/dynamic-workflows/) carries the routing metadata; cffn compiles the dispatcher definition and types both halves.
 
-You still write the workflow itself with `defineWorkflow`. The dispatcher only decides which loaded module provides the runner.
+You still write the workflow itself with `workflow`. The dispatcher only decides which loaded module provides the runner.
 
 ## Install
 
@@ -22,7 +22,7 @@ The dispatcher helpers live on the `@cffn/cffn/dynamic-workflows` subpath. Every
 Three pieces cooperate:
 
 1. **Dispatcher Worker** — exports one `WorkflowEntrypoint` class. On every `run()`, it asks a loader for the tenant's runner.
-2. **Dynamic Worker** — per-tenant code compiled at run time by Worker Loader. It uses a normal `defineWorkflow` class and creates instances through a wrapped binding.
+2. **Dynamic Worker** — per-tenant code compiled at run time by Worker Loader. It uses a normal `workflow` class and creates instances through a wrapped binding.
 3. **Wrapped binding** — `dispatcher.bind(metadata)` tags every `create()` with routing metadata so the dispatcher can reload the same tenant on replay.
 
 The Workflows engine persists steps, sleeps, waits, retries, and replay results exactly as it does for a static workflow.
@@ -32,7 +32,7 @@ The Workflows engine persists steps, sleeps, waits, retries, and replay results 
 ```ts title="src/index.ts"
 import { handlers } from "@cffn/cffn";
 import {
-    defineDynamicWorkflow,
+    dynamicWorkflow,
     DynamicWorkflowBinding,
     getDynamicWorkflowRunner,
 } from "@cffn/cffn/dynamic-workflows";
@@ -49,7 +49,7 @@ interface TenantMetadata {
     readonly tenantId: string;
 }
 
-export const Tenants = defineDynamicWorkflow<Env, TenantMetadata>()({
+export const Tenants = dynamicWorkflow<Env, TenantMetadata>()({
     load: async ({ env, metadata }) => {
         const stub = loadTenant(env, metadata);
 
@@ -90,14 +90,14 @@ export default handlers({
 
 `load` runs once per `run()` call, including every replay, and must return the same runner for the same metadata. `fetchTenantCode` is your loader: fetch a module string, read it from R2, or build it.
 
-`defineDynamicWorkflow(definition)` and `defineDynamicWorkflow<Env, Metadata>()(definition)` are equivalent; the curried form pins the environment and metadata before the loader is checked. `bindingName` defaults to `"WORKFLOWS"` and can be overridden per definition or per `bind(metadata, { bindingName })` call.
+`dynamicWorkflow(definition)` and `dynamicWorkflow<Env, Metadata>()(definition)` are equivalent; the curried form pins the environment and metadata before the loader is checked. `bindingName` defaults to `"WORKFLOWS"` and can be overridden per definition or per `bind(metadata, { bindingName })` call.
 
 ## Tenant code
 
 The loaded module uses the same functional API as a static workflow.
 
 ```ts title="tenant module"
-import { defineWorkflow, getWorkflowStub } from "@cffn/cffn";
+import { workflow, getWorkflowStub } from "@cffn/cffn";
 
 interface Env {
     readonly WORKFLOWS: Workflow<OrderParams>;
@@ -107,7 +107,7 @@ export interface OrderParams {
     readonly orderId: string;
 }
 
-export const TenantWorkflow = defineWorkflow<Env, OrderParams>()({
+export const TenantWorkflow = workflow<Env, OrderParams>()({
     steps: {
         charge: (_wf, orderId: string) => `receipt:${orderId}`,
     },

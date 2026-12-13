@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { defineDurableObject } from "../durable-object/define.ts";
+import { durableObject } from "../durable-object/define.ts";
 import {
     createMockDurableObjectState,
     createTestDoCtx,
@@ -14,7 +14,7 @@ interface TestEnv {
 
 const env: TestEnv = { GREETING: "hello" };
 
-const Events = defineDurableObject({
+const Events = durableObject({
     vars: () => ({
         alarms: 0,
         messages: [] as string[],
@@ -144,7 +144,7 @@ describe(createTestDoCtx, () => {
     });
 
     it("clones a plain-object vars template per harness", async () => {
-        const Template = defineDurableObject({
+        const Template = durableObject({
             vars: { hits: 0, tags: [] as string[] },
             methods: {
                 hit(context) {
@@ -169,7 +169,7 @@ describe(createTestDoCtx, () => {
         const { promise: gate, resolve } = Promise.withResolvers<void>();
         let initialized = false;
 
-        const Slow = defineDurableObject({
+        const Slow = durableObject({
             init: async () => {
                 await gate;
                 initialized = true;
@@ -192,7 +192,7 @@ describe(createTestDoCtx, () => {
     });
 
     it("surfaces init failures through ready and calls", async () => {
-        const Broken = defineDurableObject({
+        const Broken = durableObject({
             init: () => {
                 throw new Error("init failed");
             },
@@ -208,7 +208,7 @@ describe(createTestDoCtx, () => {
     });
 
     it("supports overriding vars and the mock state", async () => {
-        const VarsOnly = defineDurableObject({
+        const VarsOnly = durableObject({
             vars: () => ({ counter: 0 }),
             methods: {
                 read: (context) => context.vars.counter,
@@ -229,7 +229,7 @@ describe(createTestDoCtx, () => {
     });
 
     it("throws when invoking handlers that are not defined", async () => {
-        const Minimal = defineDurableObject({
+        const Minimal = durableObject({
             methods: {
                 ping: () => "pong",
             },
@@ -318,7 +318,7 @@ describe(createTestDoCtx, () => {
     });
 
     it("treats an explicit undefined vars override as unset", async () => {
-        const WithVars = defineDurableObject({
+        const WithVars = durableObject({
             vars: () => ({ counter: 1 }),
             methods: {
                 read: (context) => context.vars.counter,
@@ -335,7 +335,7 @@ describe(createTestDoCtx, () => {
         expect(resolved.vars).toStrictEqual({ counter: 1 });
     });
 
-    it("rejects a class that was not compiled by defineDurableObject", () => {
+    it("rejects a class that was not compiled by durableObject", () => {
         const notCompiled = () => {};
 
         const create = createTestDoCtx as unknown as (
@@ -343,7 +343,7 @@ describe(createTestDoCtx, () => {
         ) => unknown;
 
         expect(() => create(notCompiled)).toThrow(
-            /not created by defineDurableObject/u
+            /not created by durableObject/u
         );
     });
 });

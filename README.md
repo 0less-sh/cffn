@@ -18,9 +18,9 @@ npm install @cffn/cffn
 ## Durable Objects
 
 ```ts
-import { defineDurableObject, getDoStub } from "@cffn/cffn";
+import { durableObject, getDoStub } from "@cffn/cffn";
 
-export const Counter = defineDurableObject({
+export const Counter = durableObject({
     vars: { hits: 0 },
     methods: {
         increment({ vars }, by: number) {
@@ -41,14 +41,14 @@ const hits = await counter.increment(1); // number
 ## Workflows
 
 ```ts
-import { defineWorkflow, getWorkflowStub } from "@cffn/cffn";
+import { workflow, getWorkflowStub } from "@cffn/cffn";
 
 export interface OrderParams {
     readonly orderId: string;
     readonly amount: number;
 }
 
-export const OrderWorkflow = defineWorkflow<Env, OrderParams>()({
+export const OrderWorkflow = workflow<Env, OrderParams>()({
     steps: {
         charge: (wf, amount: number) => `receipt:${amount}`,
     },
@@ -68,11 +68,11 @@ const { status, output } = await instance.status();
 
 ## What you get
 
-- `defineDurableObject` — methods become typed RPC, with per-instance `vars` and every lifecycle hook.
-- `defineWorkflow` — steps, params, retries, and status output, typed end to end.
+- `durableObject` — methods become typed RPC, with per-instance `vars` and every lifecycle hook.
+- `workflow` — steps, params, retries, and status output, typed end to end.
 - `handlers` — types a Worker default export as an `ExportedHandler` while keeping native argument positions.
 - `createTestDoCtx` — unit-test definitions without starting workerd.
-- `defineDynamicWorkflow` — optional Dynamic Workflows dispatcher helpers; install `@cloudflare/dynamic-workflows` and import from `@cffn/cffn/dynamic-workflows`.
+- `dynamicWorkflow` — optional Dynamic Workflows dispatcher helpers; install `@cloudflare/dynamic-workflows` and import from `@cffn/cffn/dynamic-workflows`.
 
 ## Requirements
 

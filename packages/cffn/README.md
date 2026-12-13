@@ -23,13 +23,13 @@ Requires compatibility date `2024-04-03` or later and the Workers runtime types,
 ## Durable Objects
 
 ```ts
-import { defineDurableObject, getDoStub } from "@cffn/cffn";
+import { durableObject, getDoStub } from "@cffn/cffn";
 
 interface CounterVars {
     hits: number;
 }
 
-export const Counter = defineDurableObject({
+export const Counter = durableObject({
     vars: { hits: 0 } satisfies CounterVars,
 
     init: ({ vars }) => {
@@ -83,14 +83,14 @@ const hits = await counter.increment(1); // number
 ## Workflows
 
 ```ts
-import { defineWorkflow, getWorkflowStub } from "@cffn/cffn";
+import { workflow, getWorkflowStub } from "@cffn/cffn";
 
 export interface OrderParams {
     readonly orderId: string;
     readonly amount: number;
 }
 
-export const OrderWorkflow = defineWorkflow<Cloudflare.Env, OrderParams>()({
+export const OrderWorkflow = workflow<Cloudflare.Env, OrderParams>()({
     steps: {
         charge: (wf, amount: number) =>
             `receipt:${wf.params.orderId}:${amount}`,
@@ -112,7 +112,7 @@ const { output } = await instance.status(); // typed output
 
 Steps support `retries`, `timeout`, `sensitive`, and `rollback`. Lifecycle hooks: `init`/`setup`, `onStart`, `onComplete`, `onError`.
 
-Dynamic Workflows: `defineDynamicWorkflow` compiles a dispatcher and `getDynamicWorkflowRunner` types Worker Loader entrypoints. They are opt-in: install `@cloudflare/dynamic-workflows` alongside cffn and import the dispatcher helpers from `@cffn/cffn/dynamic-workflows`:
+Dynamic Workflows: `dynamicWorkflow` compiles a dispatcher and `getDynamicWorkflowRunner` types Worker Loader entrypoints. They are opt-in: install `@cloudflare/dynamic-workflows` alongside cffn and import the dispatcher helpers from `@cffn/cffn/dynamic-workflows`:
 
 ```bash
 npm install @cloudflare/dynamic-workflows
@@ -151,13 +151,13 @@ Under Node/Vitest, alias `cloudflare:workers` to a constructor shim, or use `@cl
 
 | Export | Description |
 | --- | --- |
-| `defineDurableObject` | Compiles a definition into a `DurableObject` subclass. |
+| `durableObject` | Compiles a definition into a `DurableObject` subclass. |
 | `getDoStub` | Typed RPC stub from a Durable Object namespace. |
-| `defineWorkflow` | Compiles a definition into a `WorkflowEntrypoint` subclass. |
+| `workflow` | Compiles a definition into a `WorkflowEntrypoint` subclass. |
 | `getWorkflowStub` | Typed workflow client: `create`, `get`, `createBatch`. |
 | `handlers` | Types a Worker default export as an `ExportedHandler`. |
 | `createTestDoCtx` | Unit-tests a Durable Object definition. |
-| `defineDynamicWorkflow`, `getDynamicWorkflowRunner`, `DynamicWorkflowBinding` | Dynamic Workflows dispatcher helpers, from the optional `@cffn/cffn/dynamic-workflows` subpath. |
+| `dynamicWorkflow`, `getDynamicWorkflowRunner`, `DynamicWorkflowBinding` | Dynamic Workflows dispatcher helpers, from the optional `@cffn/cffn/dynamic-workflows` subpath. |
 
 ## Good to know
 

@@ -38,7 +38,7 @@ export interface DynamicWorkflowLoadContext<Env, Metadata extends object> {
 /**
  * A workflow body loaded at run time.
  *
- * A class compiled by `defineWorkflow` satisfies this shape, as does an
+ * A class compiled by `workflow` satisfies this shape, as does an
  * entrypoint returned by a Worker Loader stub. Use
  * {@link getDynamicWorkflowRunner} to type the stub form without a cast.
  */
@@ -128,7 +128,7 @@ export interface DynamicWorkflowDispatcher<
     ) => Workflow<Params>;
 }
 
-/** Call signatures for {@link defineDynamicWorkflow}. */
+/** Call signatures for {@link dynamicWorkflow}. */
 export interface DefineDynamicWorkflow {
     /**
      * Direct form. `Env` is inferred from an annotated `load` context and
@@ -144,7 +144,7 @@ export interface DefineDynamicWorkflow {
     ): DynamicWorkflowDispatcher<Env, Metadata, Output>;
 
     /**
-     * Curried form. `defineDynamicWorkflow<Env, Metadata>()(definition)`
+     * Curried form. `dynamicWorkflow<Env, Metadata>()(definition)`
      * pins the environment and metadata before the loader is inferred.
      */
     <
@@ -234,7 +234,7 @@ const compileDynamicWorkflow = <Env, Metadata extends object, Output>(
     return { entrypoint, bind };
 };
 
-const defineDynamicWorkflowImpl = (
+const dynamicWorkflowImpl = (
     definition?: unknown
 ):
     | DynamicWorkflowDispatcher<unknown, object>
@@ -252,7 +252,7 @@ const defineDynamicWorkflowImpl = (
  * Defines the dispatcher side of a Cloudflare Dynamic Workflow.
  *
  * ```ts
- * export const Tenants = defineDynamicWorkflow<Env, { tenantId: string }>()({
+ * export const Tenants = dynamicWorkflow<Env, { tenantId: string }>()({
  *     load: async ({ env, metadata }) => {
  *         const stub = env.LOADER.get(metadata.tenantId, async () => ({
  *             compatibilityDate: "2026-12-09",
@@ -276,8 +276,8 @@ const defineDynamicWorkflowImpl = (
  * The Workflows engine persists the metadata on the instance payload; keep
  * secrets out of it.
  */
-export const defineDynamicWorkflow =
-    defineDynamicWorkflowImpl as unknown as DefineDynamicWorkflow;
+export const dynamicWorkflow =
+    dynamicWorkflowImpl as unknown as DefineDynamicWorkflow;
 
 /**
  * Types a Worker Loader entrypoint as a dynamic workflow runner.

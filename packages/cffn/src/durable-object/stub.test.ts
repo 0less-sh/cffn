@@ -2,10 +2,10 @@
 
 import { describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
 
-import { defineDurableObject } from "./define.ts";
+import { durableObject } from "./define.ts";
 import { getDoStub } from "./stub.ts";
 
-const Counter = defineDurableObject({
+const Counter = durableObject({
     vars: () => ({ hits: 0 }),
     methods: {
         increment(context, by: number) {

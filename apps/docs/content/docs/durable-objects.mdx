@@ -3,14 +3,14 @@ title: Durable Objects
 description: Defining a Durable Object, calling it through typed stubs, and testing it.
 ---
 
-`defineDurableObject` turns a plain definition object into a `DurableObject<Env>` subclass. Every handler receives `context` as its first argument, so callers never pass one.
+`durableObject` turns a plain definition object into a `DurableObject<Env>` subclass. Every handler receives `context` as its first argument, so callers never pass one.
 
 ## Definition
 
 ```ts
-import { defineDurableObject } from "@cffn/cffn";
+import { durableObject } from "@cffn/cffn";
 
-export const Counter = defineDurableObject({
+export const Counter = durableObject({
     vars: { hits: 0 },
     methods: {
         increment({ vars }, by: number) {
@@ -83,7 +83,7 @@ Do not pass only `<MyEnv>`. TypeScript fills the remaining generics with their d
 A plain value is deep-cloned with `structuredClone` once per instance, so two objects in the same isolate never share mutable state. The value must be structured-cloneable.
 
 ```ts
-const Counter = defineDurableObject({
+const Counter = durableObject({
     vars: { hits: 0, recent: [] as number[] },
     methods: {
         hit(context) {
@@ -108,7 +108,7 @@ interface SessionVars {
     cache: WeakMap<object, string>;
 }
 
-const Session = defineDurableObject({
+const Session = durableObject({
     vars: (state, env: { readonly GREETING: string }): SessionVars => ({
         id: state.id.toString(),
         greeting: env.GREETING,
@@ -125,7 +125,7 @@ Annotate both the `env` parameter and the return type, so `Env` and `Vars` are i
 The factory may be async. cffn awaits it inside `blockConcurrencyWhile` before `init` and before any handler runs, so it can read storage or wait on other setup:
 
 ```ts
-const Ledger = defineDurableObject({
+const Ledger = durableObject({
     vars: async (state): Promise<{ total: number }> => ({
         total: (await state.storage.get<number>("total")) ?? 0,
     }),
@@ -142,7 +142,7 @@ A bare function is always read as a factory. To keep a function inside `vars`, w
 Arguments and results cross the RPC boundary as structured-cloneable values. To have the compiler check that for you, `DoSerializable<T>` is exported as an alias for the Workers serialization constraint.
 
 ```ts
-const Store = defineDurableObject({
+const Store = durableObject({
     methods: {
         async put(context, key: string, value: string) {
             await context.storage.put(key, value);
@@ -161,7 +161,7 @@ const Store = defineDurableObject({
 `init` runs inside `DurableObjectState.blockConcurrencyWhile(...)`, so it finishes before any RPC, alarm, fetch, or WebSocket event. It runs again on every construction, including after eviction, so keep it short and idempotent. If `init` awaits an event that needs the same object, construction deadlocks.
 
 ```ts
-const Counter = defineDurableObject({
+const Counter = durableObject({
     vars: { total: 0 },
     init: async (context) => {
         context.vars.total = (await context.storage.get<number>("total")) ?? 0;
@@ -185,7 +185,7 @@ const Counter = defineDurableObject({
 `alarm` runs only after you call `context.storage.setAlarm(...)`. Like every handler, it is awaited, and it must tolerate retries.
 
 ```ts
-const Counter = defineDurableObject({
+const Counter = durableObject({
     vars: { lastAlarmAt: null as number | null },
     methods: {
         async scheduleReset(context, delayMs: number) {
@@ -207,7 +207,7 @@ const Counter = defineDurableObject({
 `fetch` receives the calls made through `stub.fetch(...)`. To get hibernation, hand the server socket to `context.ctx.acceptWebSocket(...)`, and the `websocket` handlers run when the object wakes. `vars` does not survive hibernation, so put per-socket state in `ws.serializeAttachment(...)` or in storage.
 
 ```ts
-const Chat = defineDurableObject({
+const Chat = durableObject({
     fetch: (context, request) => {
         if (request.headers.get("Upgrade") !== "websocket") {
             return Response.json({ url: request.url });

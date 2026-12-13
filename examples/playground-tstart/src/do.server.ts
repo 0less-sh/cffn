@@ -1,6 +1,6 @@
 import {
-    defineDurableObject,
-    defineWorkflow,
+    durableObject,
+    workflow,
     getDoStub,
     getWorkflowStub,
 } from "@cffn/cffn";
@@ -8,7 +8,7 @@ import { exports } from "cloudflare:workers";
 
 import type { WorkflowLog } from "./types.ts";
 
-export const Counter = defineDurableObject({
+export const Counter = durableObject({
     vars: { hits: 0, total: 0 },
 
     init: async ({ storage, vars }) => {
@@ -35,7 +35,7 @@ interface OrderParams {
     readonly amount: number;
 }
 
-export const OrderWorkflow = defineWorkflow<Cloudflare.Env, OrderParams>()({
+export const OrderWorkflow = workflow<Cloudflare.Env, OrderParams>()({
     steps: {
         reserve: (wf, orderId: string) => `reservation:${orderId}`,
 

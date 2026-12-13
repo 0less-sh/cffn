@@ -6,11 +6,7 @@ import {
     createMockDurableObjectState,
     createTestDoCtx,
 } from "../testing/durable-object.ts";
-import {
-    type DoContext,
-    type DoDefinition,
-    defineDurableObject,
-} from "./define.ts";
+import { type DoContext, type DoDefinition, durableObject } from "./define.ts";
 import { DO_DEFINITION, type DoMethods } from "./rpc.ts";
 
 interface TestEnv {
@@ -24,7 +20,7 @@ interface CounterVars {
 const state = () => createMockDurableObjectState();
 const env: TestEnv = { GREETING: "hello" };
 
-const Counter = defineDurableObject({
+const Counter = durableObject({
     vars: (): CounterVars => ({ hits: 0 }),
     init: (context) => {
         context.vars.hits = 10;
@@ -47,7 +43,7 @@ const Counter = defineDurableObject({
     },
 });
 
-describe(defineDurableObject, () => {
+describe(durableObject, () => {
     it("exposes typed RPC methods that return promises", async () => {
         const counter = new Counter(state(), env);
 
@@ -69,7 +65,7 @@ describe(defineDurableObject, () => {
     });
 
     it("exposes the raw DurableObjectState as context.ctx", async () => {
-        const Probe = defineDurableObject({
+        const Probe = durableObject({
             methods: {
                 raw({ ctx }) {
                     return ctx;
@@ -84,7 +80,7 @@ describe(defineDurableObject, () => {
     });
 
     it("accepts a plain object for vars and clones it per instance", async () => {
-        const Template = defineDurableObject({
+        const Template = durableObject({
             vars: { hits: 0, tags: [] as string[] },
             methods: {
                 hit(context) {
@@ -111,7 +107,7 @@ describe(defineDurableObject, () => {
 
     it("rejects non-cloneable vars values with a factory hint", () => {
         expect(() =>
-            defineDurableObject({
+            durableObject({
                 // Functions are not structured-cloneable.
                 vars: { fn: () => 1 },
                 methods: {},
@@ -141,7 +137,7 @@ describe(defineDurableObject, () => {
     });
 
     it("skips blockConcurrencyWhile when vars are synchronous and init is absent", async () => {
-        const Fast = defineDurableObject({
+        const Fast = durableObject({
             vars: { hits: 0 },
             methods: {
                 increment({ vars }) {
@@ -161,7 +157,7 @@ describe(defineDurableObject, () => {
     });
 
     it("returns promises and rejects sync handler errors on the fast path", async () => {
-        const Fast = defineDurableObject({
+        const Fast = durableObject({
             vars: () => ({ hits: 0 }),
             methods: {
                 increment({ vars }) {
@@ -193,7 +189,7 @@ describe(defineDurableObject, () => {
 
         let initialized = false;
 
-        const Slow = defineDurableObject({
+        const Slow = durableObject({
             init: async () => {
                 await gate;
                 initialized = true;
@@ -216,7 +212,7 @@ describe(defineDurableObject, () => {
     });
 
     it("supports setup as an alias for init", async () => {
-        const Setup = defineDurableObject({
+        const Setup = durableObject({
             vars: () => ({ ready: false }),
             setup: (context) => {
                 context.vars.ready = true;
@@ -232,7 +228,7 @@ describe(defineDurableObject, () => {
     });
 
     it("supports the direct definition form", async () => {
-        const Direct = defineDurableObject({
+        const Direct = durableObject({
             vars: () => ({ pings: 0 }),
             methods: {
                 ping(context) {
@@ -289,7 +285,7 @@ describe(defineDurableObject, () => {
         const websockets: unknown[] = [];
         const contexts: unknown[] = [];
 
-        const Probe = defineDurableObject({
+        const Probe = durableObject({
             vars: () => ({ hits: 0 }),
             init(context) {
                 // `this` is `void`, which is assignable to `unknown`, so the
@@ -368,7 +364,7 @@ describe(defineDurableObject, () => {
     });
 
     it("supports plain object methods with contextual typing", async () => {
-        const Factory = defineDurableObject({
+        const Factory = durableObject({
             vars: () => ({ total: 0 }),
             methods: {
                 add(context, a: number, b: number) {
@@ -386,7 +382,7 @@ describe(defineDurableObject, () => {
     });
 
     it("wires connect, alarm, fetch, and WebSocket handlers", async () => {
-        const Events = defineDurableObject({
+        const Events = durableObject({
             vars: () => ({
                 connections: 0,
                 alarms: 0,
@@ -472,7 +468,7 @@ describe(defineDurableObject, () => {
 
         const seen: unknown[] = [];
 
-        const Args = defineDurableObject({
+        const Args = durableObject({
             alarm: (_context, info) => {
                 seen.push(info);
             },
@@ -531,7 +527,7 @@ describe(defineDurableObject, () => {
 
         const events: string[] = [];
 
-        const Blocked = defineDurableObject({
+        const Blocked = durableObject({
             init: async () => {
                 await gate;
                 events.push("init");
@@ -627,7 +623,7 @@ describe(defineDurableObject, () => {
     });
 
     it("surfaces init failures through lifecycle handlers", async () => {
-        const Broken = defineDurableObject({
+        const Broken = durableObject({
             init: () => {
                 throw new Error("init failed");
             },
@@ -667,7 +663,7 @@ describe(defineDurableObject, () => {
     });
 
     it("fails construction when the vars factory throws", () => {
-        const BrokenVars = defineDurableObject({
+        const BrokenVars = durableObject({
             vars: () => {
                 throw new Error("vars failed");
             },
@@ -680,7 +676,7 @@ describe(defineDurableObject, () => {
     it("awaits an async vars factory before init and handlers", async () => {
         const events: string[] = [];
 
-        const AsyncVars = defineDurableObject({
+        const AsyncVars = durableObject({
             vars: async (doState: DurableObjectState, doEnv: TestEnv) => {
                 events.push("vars:start");
 
@@ -720,7 +716,7 @@ describe(defineDurableObject, () => {
     it("waits for a promise-returning vars factory before handlers", async () => {
         const deferredVars = Promise.withResolvers<{ hits: number }>();
 
-        const Deferred = defineDurableObject({
+        const Deferred = durableObject({
             // oxlint-disable-next-line typescript/promise-function-async -- Exercise a non-async factory that returns a promise.
             vars: () => deferredVars.promise,
             methods: {
@@ -747,7 +743,7 @@ describe(defineDurableObject, () => {
     });
 
     it("surfaces async vars failures through the first handler", async () => {
-        const BrokenVars = defineDurableObject({
+        const BrokenVars = durableObject({
             vars: async () => {
                 throw new Error("async vars failed");
             },
@@ -762,7 +758,7 @@ describe(defineDurableObject, () => {
     });
 
     it("propagates errors thrown by lifecycle handlers", async () => {
-        const FailLifecycle = defineDurableObject({
+        const FailLifecycle = durableObject({
             alarm: () => {
                 throw new Error("alarm failed");
             },
@@ -808,7 +804,7 @@ describe(defineDurableObject, () => {
     });
 
     it("re-runs init and resets vars when the instance restarts", async () => {
-        const Restart = defineDurableObject({
+        const Restart = durableObject({
             vars: () => ({ hits: 0 }),
             init: async (context) => {
                 const constructions =
@@ -836,7 +832,7 @@ describe(defineDurableObject, () => {
     });
 
     it("keeps setup from overriding init", async () => {
-        const Both = defineDurableObject({
+        const Both = durableObject({
             vars: () => ({ source: "none" }),
             init: (context) => {
                 context.vars.source = "init";
@@ -876,7 +872,7 @@ describe(defineDurableObject, () => {
 
         for (const name of reserved) {
             expect(() =>
-                defineDurableObject({
+                durableObject({
                     methods: { [name]: () => {} },
                 })
             ).toThrow(/reserved/u);
@@ -884,7 +880,7 @@ describe(defineDurableObject, () => {
 
         for (const name of ["id", "name"]) {
             expect(() =>
-                defineDurableObject({
+                durableObject({
                     methods: { [name]: () => {} },
                 })
             ).toThrow(/stub/u);
@@ -894,14 +890,14 @@ describe(defineDurableObject, () => {
         const thenName = "then";
 
         expect(() =>
-            defineDurableObject({
+            durableObject({
                 methods: { [thenName]: () => {} },
             })
         ).toThrow(/thenable/u);
     });
 
     it("defaults vars to undefined when the definition has none", async () => {
-        const Bare = defineDurableObject({
+        const Bare = durableObject({
             methods: {
                 read: (context) => context.vars,
             },
@@ -913,7 +909,7 @@ describe(defineDurableObject, () => {
     it("passes the state and env to a vars factory without cloning its result", async () => {
         const seen: unknown[] = [];
 
-        const Factory = defineDurableObject({
+        const Factory = durableObject({
             vars: (doState: DurableObjectState, doEnv: TestEnv) => {
                 seen.push(doState, doEnv);
 
@@ -939,7 +935,7 @@ describe(defineDurableObject, () => {
                 context.vars.hits,
         };
 
-        const Compiled = defineDurableObject({ vars, methods });
+        const Compiled = durableObject({ vars, methods });
         const compiled = Compiled[DO_DEFINITION];
 
         const descriptor = Object.getOwnPropertyDescriptor(

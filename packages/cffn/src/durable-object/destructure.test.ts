@@ -1,11 +1,11 @@
 import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
 import { createTestDoCtx } from "../testing/durable-object.ts";
-import { defineDurableObject } from "./define.ts";
+import { durableObject } from "./define.ts";
 
 describe("destructured handler context", () => {
     it("infers the context fields in methods and lifecycle hooks", async () => {
-        const Counter = defineDurableObject({
+        const Counter = durableObject({
             vars: () => ({ hits: 0 }),
             init: async ({ storage, vars }) => {
                 expectTypeOf(vars).toEqualTypeOf<{ hits: number }>();
@@ -30,7 +30,7 @@ describe("destructured handler context", () => {
     });
 
     it("infers the resolved vars type from an async factory", async () => {
-        const Counter = defineDurableObject({
+        const Counter = durableObject({
             vars: async (state): Promise<{ hits: number }> => {
                 const hits = (await state.storage.get<number>("hits")) ?? 0;
 

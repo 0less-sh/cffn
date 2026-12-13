@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { createTestDoCtx } from "../testing/durable-object.ts";
-import { defineDurableObject } from "./define.ts";
+import { durableObject } from "./define.ts";
 import { invokeMethod } from "./rpc.ts";
 
 interface TestEnv {
@@ -14,7 +14,7 @@ const env: TestEnv = { GREETING: "hello" };
 
 describe("method invocation", () => {
     it("calls a sync handler with context and the caller arguments", async () => {
-        const Counter = defineDurableObject({
+        const Counter = durableObject({
             vars: () => ({ value: 0 }),
             methods: {
                 add(context, a: number, b: number) {
@@ -32,7 +32,7 @@ describe("method invocation", () => {
     });
 
     it("awaits async handlers and surfaces thrown errors", async () => {
-        const Failing = defineDurableObject({
+        const Failing = durableObject({
             methods: {
                 async fail() {
                     await Promise.resolve();
@@ -48,7 +48,7 @@ describe("method invocation", () => {
     });
 
     it("rejects unknown method names", async () => {
-        const Counter = defineDurableObject({
+        const Counter = durableObject({
             methods: {},
         });
 
@@ -83,7 +83,7 @@ describe("method invocation", () => {
     });
 
     it("exposes handlers only as RPC methods on the compiled instance", async () => {
-        const Counter = defineDurableObject({
+        const Counter = durableObject({
             vars: () => ({ hits: 0 }),
             methods: {
                 hit(context) {

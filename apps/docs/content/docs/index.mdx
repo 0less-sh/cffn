@@ -45,9 +45,9 @@ Inspired by [RivetKit](https://github.com/rivet-dev/rivet/tree/main/rivetkit-typ
 A Durable Object starts as a definition: some per-instance state and the methods callers can invoke.
 
 ```ts title="src/counter.ts"
-import { defineDurableObject } from "@cffn/cffn";
+import { durableObject } from "@cffn/cffn";
 
-export const Counter = defineDurableObject({
+export const Counter = durableObject({
     vars: { hits: 0 },
     methods: {
         increment({ vars }, by: number) {
@@ -82,7 +82,7 @@ export default handlers({
 
 ## What cffn adds
 
-|  | `defineDurableObject` | `defineWorkflow` |
+|  | `durableObject` | `workflow` |
 | --- | --- | --- |
 | Compiles to | `DurableObject<Env>` subclass | `WorkflowEntrypoint<Env, Params>` subclass |
 | Typed client | `getDoStub(Counter, env.COUNTER, name)` | `getWorkflowStub(Workflow, env.WORKFLOW)` |

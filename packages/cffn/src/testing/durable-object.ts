@@ -86,7 +86,7 @@ export interface CreateTestDoCtx {
     ): TestDoCtx<Env, Vars, Methods>;
 
     /**
-     * Creates a harness from a class returned by `defineDurableObject`.
+     * Creates a harness from a class returned by `durableObject`.
      *
      * ```ts
      * const test = createTestDoCtx(Counter, { env });
@@ -326,7 +326,7 @@ const extractDefinition = (input: unknown): DefinitionInput => {
 
         if (definition === undefined) {
             throw new Error(
-                "cffn: the provided class was not created by defineDurableObject()."
+                "cffn: the provided class was not created by durableObject()."
             );
         }
 
@@ -492,7 +492,7 @@ const createTestDoCtxImpl = (
 
 /**
  * Creates a lightweight unit-test harness for a Durable Object definition or
- * a class returned by `defineDurableObject`.
+ * a class returned by `durableObject`.
  *
  * ```ts
  * const test = createTestDoCtx(Counter, { env: { GREETING: "hi" } });

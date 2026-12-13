@@ -7,7 +7,7 @@ import { describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
 import {
     type WorkflowDefinition,
     type WorkflowSteps,
-    defineWorkflow,
+    workflow,
 } from "./define.ts";
 
 type StepArgs = unknown[];
@@ -80,9 +80,9 @@ interface TestEnv {
 
 const env: TestEnv = { GREETING: "hello" };
 
-describe(defineWorkflow, () => {
+describe(workflow, () => {
     it("runs declared steps and returns the run output", async () => {
-        const Workflow = defineWorkflow({
+        const Workflow = workflow({
             steps: {
                 add: (_wf, a: number, b: number) => a + b,
                 double: { run: async (_wf, value: number) => value * 2 },
@@ -107,7 +107,7 @@ describe(defineWorkflow, () => {
     });
 
     it("passes the event, params, instance data, and native step context", async () => {
-        const Workflow = defineWorkflow({
+        const Workflow = workflow({
             steps: {
                 inspect: (wf, label: string) => ({
                     label,
@@ -153,7 +153,7 @@ describe(defineWorkflow, () => {
 
         const rollbackConfig = { timeout: 1000 };
 
-        const Workflow = defineWorkflow({
+        const Workflow = workflow({
             steps: {
                 charge: {
                     run: (_wf, amount: number) => amount,
@@ -202,7 +202,7 @@ describe(defineWorkflow, () => {
     });
 
     it("runs declared steps under dynamic names with runStep", async () => {
-        const Workflow = defineWorkflow<Cloudflare.Env, { ids: string[] }>()({
+        const Workflow = workflow<Cloudflare.Env, { ids: string[] }>()({
             steps: { load: (_wf, id: string) => `loaded:${id}` },
             async run(wf, event) {
                 return await Promise.all(
@@ -229,7 +229,7 @@ describe(defineWorkflow, () => {
     });
 
     it("rejects runStep calls for unknown steps", async () => {
-        const Workflow = defineWorkflow({
+        const Workflow = workflow({
             steps: { known: () => 1 },
             async run(wf) {
                 const runStep = wf.runStep as unknown as (
@@ -252,7 +252,7 @@ describe(defineWorkflow, () => {
     it("runs init, onStart, and onComplete in order", async () => {
         const calls: string[] = [];
 
-        const Workflow = defineWorkflow({
+        const Workflow = workflow({
             init: (wf) => {
                 calls.push(`init:${wf.env.GREETING}`);
             },
@@ -287,7 +287,7 @@ describe(defineWorkflow, () => {
         const { promise: gate, resolve: release } =
             Promise.withResolvers<void>();
 
-        const Workflow = defineWorkflow({
+        const Workflow = workflow({
             init: async () => {
                 await gate;
             },
@@ -321,7 +321,7 @@ describe(defineWorkflow, () => {
         const onError = vi.fn<(wf: unknown, error: unknown) => void>();
         const failure = new Error("boom");
 
-        const Workflow = defineWorkflow({
+        const Workflow = workflow({
             init: () => {
                 throw failure;
             },
@@ -342,7 +342,7 @@ describe(defineWorkflow, () => {
         const failure = new Error("run failed");
         const hookFailure = new Error("hook failed");
 
-        const Workflow = defineWorkflow({
+        const Workflow = workflow({
             steps: { step: () => 1 },
             async run(wf) {
                 await wf.steps.step();
@@ -369,7 +369,7 @@ describe(defineWorkflow, () => {
     });
 
     it("rejects runs started on an instance not built by the class", async () => {
-        const Workflow = defineWorkflow({
+        const Workflow = workflow({
             steps: { step: () => 1 },
             run: () => "done",
         });
@@ -386,7 +386,7 @@ describe(defineWorkflow, () => {
     });
 
     it("can use the native step object when no steps are declared", async () => {
-        const Workflow = defineWorkflow({
+        const Workflow = workflow({
             run: async (_wf, _event, step) =>
                 await step.do("native", async () => "native-result"),
         });
@@ -401,7 +401,7 @@ describe(defineWorkflow, () => {
     });
 
     it("infers env, params, steps, and output from curried generics", () => {
-        const Workflow = defineWorkflow<TestEnv, { id: string }>()({
+        const Workflow = workflow<TestEnv, { id: string }>()({
             steps: { load: (_wf, id: string) => id },
             async run(wf) {
                 const greeting: string = wf.env.GREETING;
@@ -425,7 +425,7 @@ describe(defineWorkflow, () => {
     });
 
     it("extends WorkflowEntrypoint and can be bound as a workflow export", () => {
-        const Workflow = defineWorkflow({
+        const Workflow = workflow({
             steps: { step: () => 1 },
             run: () => "done",
         });
@@ -482,7 +482,7 @@ describe(defineWorkflow, () => {
         const step: unknown[] = [];
         const contexts: unknown[] = [];
 
-        const Workflow = defineWorkflow<TestEnv, { id: string }>()({
+        const Workflow = workflow<TestEnv, { id: string }>()({
             init(wf) {
                 // `this` is `void`, which is assignable to `unknown`, so the
                 // receiver can be captured and asserted at runtime.
@@ -541,7 +541,7 @@ describe(defineWorkflow, () => {
     });
 
     it("omits step config fields that are not set", async () => {
-        const Workflow = defineWorkflow({
+        const Workflow = workflow({
             steps: {
                 charge: {
                     run: (_wf, amount: number) => amount,
@@ -566,7 +566,7 @@ describe(defineWorkflow, () => {
     });
 
     it("calls a bare step without config or rollback options", async () => {
-        const Workflow = defineWorkflow({
+        const Workflow = workflow({
             steps: { load: (_wf, id: string) => id },
             async run(wf) {
                 return await wf.steps.load("a");
@@ -588,7 +588,7 @@ describe(defineWorkflow, () => {
         const rollback = vi.fn<(wf: unknown, ctx: unknown) => Promise<void>>();
         const rollbackConfig = { timeout: 500 };
 
-        const Workflow = defineWorkflow({
+        const Workflow = workflow({
             steps: {
                 charge: {
                     run: (_wf, amount: number) => amount,

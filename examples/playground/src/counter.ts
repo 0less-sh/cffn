@@ -1,4 +1,4 @@
-import { defineDurableObject } from "@cffn/cffn";
+import { durableObject } from "@cffn/cffn";
 
 /** Per-instance vars: lost on eviction, reset on every construction. */
 export interface CounterVars {
@@ -19,7 +19,7 @@ const initialVars: CounterVars = {
  * A counter that keeps hot state in vars and mirrors the running total to
  * Durable Object storage, so it survives eviction.
  */
-export const Counter = defineDurableObject({
+export const Counter = durableObject({
     vars: initialVars,
 
     init: async ({ storage, vars }) => {

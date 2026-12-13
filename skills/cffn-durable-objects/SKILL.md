@@ -1,6 +1,6 @@
 ---
 name: cffn-durable-objects
-description: Define and call Cloudflare Durable Objects with cffn's defineDurableObject and getDoStub. Use when writing a Durable Object definition, exposing RPC methods, managing `vars` versus `context.storage`, adding init/alarm/fetch/WebSocket lifecycle handlers, typing an `Env`, or resolving a typed stub from a binding.
+description: Define and call Cloudflare Durable Objects with cffn's durableObject and getDoStub. Use when writing a Durable Object definition, exposing RPC methods, managing `vars` versus `context.storage`, adding init/alarm/fetch/WebSocket lifecycle handlers, typing an `Env`, or resolving a typed stub from a binding.
 license: MIT
 compatibility: Requires the @cffn/cffn package and a Workers project with `cloudflare:workers` types; compatibility date 2024-04-03 or later for RPC.
 metadata:
@@ -10,14 +10,14 @@ metadata:
 
 # cffn Durable Objects
 
-`defineDurableObject` compiles a plain definition into a real `DurableObject<Env>` subclass. Handlers receive `context` as their first argument; callers never pass it. `getDoStub` exposes each method on the client with `context` removed and the result awaited.
+`durableObject` compiles a plain definition into a real `DurableObject<Env>` subclass. Handlers receive `context` as their first argument; callers never pass it. `getDoStub` exposes each method on the client with `context` removed and the result awaited.
 
 ## Definition shape
 
 ```ts
-import { defineDurableObject } from "@cffn/cffn";
+import { durableObject } from "@cffn/cffn";
 
-export const Counter = defineDurableObject({
+export const Counter = durableObject({
     vars: { hits: 0 },
     init: async ({ storage, vars }) => {
         vars.hits = (await storage.get<number>("hits")) ?? 0;
@@ -67,7 +67,7 @@ interface SessionVars {
     cache: WeakMap<object, string>;
 }
 
-const Session = defineDurableObject({
+const Session = durableObject({
     vars: (state, env: { readonly GREETING: string }): SessionVars => ({
         id: state.id.toString(),
         greeting: env.GREETING,

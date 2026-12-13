@@ -1,6 +1,6 @@
 ---
 name: cffn-workflows
-description: Define, run, and call Cloudflare Workflows with cffn's defineWorkflow, getWorkflowStub, and defineDynamicWorkflow. Use when writing a workflow definition, declaring steps with retries/timeouts/rollback, typing `Env` and `Params`, handling replay and lifecycle hooks (init, onStart, onComplete, onError), reading typed output from a workflow instance, or dispatching per-tenant Dynamic Workflows through Worker Loader.
+description: Define, run, and call Cloudflare Workflows with cffn's workflow, getWorkflowStub, and dynamicWorkflow. Use when writing a workflow definition, declaring steps with retries/timeouts/rollback, typing `Env` and `Params`, handling replay and lifecycle hooks (init, onStart, onComplete, onError), reading typed output from a workflow instance, or dispatching per-tenant Dynamic Workflows through Worker Loader.
 license: MIT
 compatibility: Requires the @cffn/cffn package and a Workers project with `cloudflare:workers` types.
 metadata:
@@ -10,19 +10,19 @@ metadata:
 
 # cffn Workflows
 
-`defineWorkflow` compiles a functional definition into a real `WorkflowEntrypoint<Env, Params>` subclass. Named steps still execute through the native `step.do(...)`, so retries, timeouts, replay caching, and rollbacks keep working.
+`workflow` compiles a functional definition into a real `WorkflowEntrypoint<Env, Params>` subclass. Named steps still execute through the native `step.do(...)`, so retries, timeouts, replay caching, and rollbacks keep working.
 
 ## Definition
 
 ```ts
-import { defineWorkflow } from "@cffn/cffn";
+import { workflow } from "@cffn/cffn";
 
 export interface OrderParams {
     readonly orderId: string;
     readonly amount: number;
 }
 
-export const OrderWorkflow = defineWorkflow<Env, OrderParams>()({
+export const OrderWorkflow = workflow<Env, OrderParams>()({
     steps: {
         reserve: (_wf, orderId: string) => `reservation:${orderId}`,
 
@@ -51,8 +51,8 @@ export const OrderWorkflow = defineWorkflow<Env, OrderParams>()({
 
 ## Curried versus direct form
 
-- `defineWorkflow({...})` infers steps and output; `Env` defaults to `Cloudflare.Env`, `Params` to `unknown`.
-- `defineWorkflow<Env, Params>()({...})` pins both before handlers are inferred, so every step and hook gets a fully typed `wf`. Use it whenever the payload matters.
+- `workflow({...})` infers steps and output; `Env` defaults to `Cloudflare.Env`, `Params` to `unknown`.
+- `workflow<Env, Params>()({...})` pins both before handlers are inferred, so every step and hook gets a fully typed `wf`. Use it whenever the payload matters.
 - A type argument cannot be passed to the direct form: TypeScript fills the rest of the generics with defaults instead of inferring them.
 - For a hand-written environment with the direct form, annotate a context (`run`, `init`, or a step handler) to pin `Env`.
 
@@ -96,7 +96,7 @@ Unlike a Durable Object definition's handlers, where `context` is a `DoContext`,
 Order: `init`/`setup` (constructor, once per instance lifetime) → `onStart` → `run` → `onComplete`. `init` wins if both it and `setup` are set. A failure in any of them, including `onComplete`, invokes `onError`; the original error is rethrown after the hook settles, and if the hook also throws, both are reported as an `AggregateError`.
 
 ```ts
-export const Import = defineWorkflow<Env, { url: string }>()({
+export const Import = workflow<Env, { url: string }>()({
     init: async (_wf) => {
         // Constructor hook; idempotent.
     },
@@ -129,12 +129,12 @@ Rollback handlers run in reverse step-start order when the instance fails or is 
 
 ## Dynamic workflows
 
-Dynamic Workflows load tenant code at run time. The tenant half is a normal `defineWorkflow`; the dispatcher half is `defineDynamicWorkflow`. They are opt-in: install `@cloudflare/dynamic-workflows` and import from the subpath.
+Dynamic Workflows load tenant code at run time. The tenant half is a normal `workflow`; the dispatcher half is `dynamicWorkflow`. They are opt-in: install `@cloudflare/dynamic-workflows` and import from the subpath.
 
 ```ts
 // dispatcher module
 import {
-    defineDynamicWorkflow,
+    dynamicWorkflow,
     DynamicWorkflowBinding,
     getDynamicWorkflowRunner,
 } from "@cffn/cffn/dynamic-workflows";
@@ -142,7 +142,7 @@ import {
 // Required by the runtime's binding lookup.
 export { DynamicWorkflowBinding };
 
-export const Tenants = defineDynamicWorkflow<Env, { tenantId: string }>()({
+export const Tenants = dynamicWorkflow<Env, { tenantId: string }>()({
     load: async ({ env, metadata }) => {
         const stub = env.LOADER.get(metadata.tenantId, async () => ({
             compatibilityDate: "2026-12-09",
@@ -158,7 +158,7 @@ export const Tenants = defineDynamicWorkflow<Env, { tenantId: string }>()({
 export const DynamicWorkflow = Tenants.entrypoint;
 ```
 
-- `load` runs once per `run()` call, including replays, and must be deterministic for the metadata. Return the tenant `defineWorkflow` class instance or a Worker Loader entrypoint typed by `getDynamicWorkflowRunner`.
+- `load` runs once per `run()` call, including replays, and must be deterministic for the metadata. Return the tenant `workflow` class instance or a Worker Loader entrypoint typed by `getDynamicWorkflowRunner`.
 - `bind(metadata)` returns the wrapped Workflow binding to put in the Dynamic Worker's `env`. It throws unless `DynamicWorkflowBinding` is exported from the dispatcher module.
 - The compiled entrypoint is a real `WorkflowEntrypoint`; register `Tenants.entrypoint` as the Workflow `class_name`.
 - Tenant code calls `getWorkflowStub(TenantWorkflow, env.WORKFLOWS)` unchanged. On that side `instance.id` is an RpcPromise, so `await instance.id`.

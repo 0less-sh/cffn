@@ -19,7 +19,7 @@ export {
     type DoInstance,
     type DoVars,
     type DoWebSocketHandlers,
-    defineDurableObject,
+    durableObject,
 } from "./durable-object/define.ts";
 
 export {
@@ -76,7 +76,7 @@ export {
     type WorkflowStepHandler,
     type WorkflowStepResult,
     type WorkflowSteps,
-    defineWorkflow,
+    workflow,
 } from "./workflow/define.ts";
 
 export {

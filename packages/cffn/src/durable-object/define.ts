@@ -172,7 +172,7 @@ export type ClassMethods<Class> =
         : never;
 
 /**
- * Call signatures for {@link defineDurableObject}.
+ * Call signatures for {@link durableObject}.
  *
  * Because TypeScript cannot partially infer type arguments, `Env` is inferred
  * from the definition (for example an annotated handler context) and otherwise
@@ -423,7 +423,7 @@ const compile = <Env, Vars, Methods extends DoMethods<DoContext<Env, Vars>>>(
     return CompiledDurableObject as unknown as DoClass<Env, Vars, Methods>;
 };
 
-const defineDurableObjectImpl = (definition: unknown): unknown =>
+const durableObjectImpl = (definition: unknown): unknown =>
     compile(
         definition as DoDefinition<
             unknown,
@@ -436,7 +436,7 @@ const defineDurableObjectImpl = (definition: unknown): unknown =>
  * Defines a Durable Object from a functional definition.
  *
  * ```ts
- * export const Counter = defineDurableObject({
+ * export const Counter = durableObject({
  *   vars: { hits: 0 },
  *   methods: {
  *     hit(context) {
@@ -457,5 +457,5 @@ const defineDurableObjectImpl = (definition: unknown): unknown =>
  * The returned class extends `DurableObject<Env>` and can be exported from a
  * Worker module as a Durable Object binding target.
  */
-export const defineDurableObject =
-    defineDurableObjectImpl as unknown as DefineDurableObject;
+export const durableObject =
+    durableObjectImpl as unknown as DefineDurableObject;

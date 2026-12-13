@@ -3,19 +3,19 @@ title: Workflows
 description: How to define a Workflow with steps, lifecycle hooks, and typed clients.
 ---
 
-You write a workflow as functions, and `defineWorkflow` compiles them into a real `WorkflowEntrypoint<Env, Params>` subclass. Steps run through the native `step.do(...)`, so retries, timeouts, replay caching, and rollbacks keep working.
+You write a workflow as functions, and `workflow` compiles them into a real `WorkflowEntrypoint<Env, Params>` subclass. Steps run through the native `step.do(...)`, so retries, timeouts, replay caching, and rollbacks keep working.
 
 ## Definition
 
 ```ts
-import { defineWorkflow } from "@cffn/cffn";
+import { workflow } from "@cffn/cffn";
 
 interface OrderParams {
     readonly orderId: string;
     readonly amount: number;
 }
 
-export const OrderWorkflow = defineWorkflow<Env, OrderParams>()({
+export const OrderWorkflow = workflow<Env, OrderParams>()({
     steps: {
         reserve: (_wf, orderId: string) => `reservation:${orderId}`,
         charge: (wf, amount: number) =>
@@ -30,7 +30,7 @@ export const OrderWorkflow = defineWorkflow<Env, OrderParams>()({
 });
 ```
 
-The curried form, `defineWorkflow<Env, Params>()(...)`, pins `Env` and the payload type before any handler is inferred, so every hook gets a typed `wf`. If you call the direct form instead, `Env` defaults to `Cloudflare.Env` and `Params` to `unknown`.
+The curried form, `workflow<Env, Params>()(...)`, pins `Env` and the payload type before any handler is inferred, so every hook gets a typed `wf`. If you call the direct form instead, `Env` defaults to `Cloudflare.Env` and `Params` to `unknown`.
 
 ### Fields
 
@@ -65,7 +65,7 @@ These interfaces build on each other. `run`, `onStart`, `onComplete`, and `onErr
 A declared step is a named handler. You pass its arguments at the call site, and its return value keeps its type.
 
 ```ts
-const Import = defineWorkflow<Env, { readonly url: string }>()({
+const Import = workflow<Env, { readonly url: string }>()({
     steps: {
         download: async (_wf, url: string) => {
             const response = await fetch(url);
@@ -120,7 +120,7 @@ Payloads and step values must be structured-cloneable. `WorkflowSerializable<T>`
 The hooks run at fixed points around `run`:
 
 ```ts
-export const OrderWorkflow = defineWorkflow<Env, OrderParams>()({
+export const OrderWorkflow = workflow<Env, OrderParams>()({
     steps: {
         charge: (wf, amount: number) =>
             `receipt:${amount}:${wf.params.orderId}`,

@@ -21,9 +21,9 @@ import {
 import { baseOptions } from "@/lib/layout.shared";
 import { gitConfig } from "@/lib/shared";
 
-const HERO_CODE = `import { defineDurableObject, getDoStub } from "@cffn/cffn";
+const HERO_CODE = `import { durableObject, getDoStub } from "@cffn/cffn";
 
-export const Counter = defineDurableObject({
+export const Counter = durableObject({
   vars: { hits: 0 },
   methods: {
     increment({ vars }, by: number) {
@@ -55,7 +55,7 @@ const CLASS_CODE = `export class Counter extends DurableObject<Env> {
   }
 }`;
 
-const DURABLE_OBJECT_CODE = `export const Counter = defineDurableObject({
+const DURABLE_OBJECT_CODE = `export const Counter = durableObject({
   vars: { hits: 0 },
 
   init: async ({ storage, vars }) => {
@@ -72,9 +72,9 @@ const DURABLE_OBJECT_CODE = `export const Counter = defineDurableObject({
   },
 });`;
 
-const WORKFLOW_CODE = `import { defineWorkflow } from "@cffn/cffn";
+const WORKFLOW_CODE = `import { workflow } from "@cffn/cffn";
 
-export const OrderWorkflow = defineWorkflow<
+export const OrderWorkflow = workflow<
   Env,
   { orderId: string }
 >()({
@@ -379,7 +379,7 @@ const WorkflowShowcase = () => (
                 </p>
                 <ul className="mt-5 space-y-2.5 text-sm">
                     {[
-                        "defineWorkflow<Env, Params>() pins the payload once",
+                        "workflow<Env, Params>() pins the payload once",
                         "Step names and order drive replay, so wf.runStep helps in loops",
                         "getWorkflowStub types create params and status().output",
                         "Lifecycle hooks re-run on hibernation: keep them idempotent",

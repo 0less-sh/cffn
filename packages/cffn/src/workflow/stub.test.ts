@@ -2,7 +2,7 @@
 
 import { describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
 
-import { defineWorkflow } from "./define.ts";
+import { workflow } from "./define.ts";
 import {
     type WorkflowStub,
     type WorkflowStubInstance,
@@ -23,7 +23,7 @@ interface OrderOutput {
     readonly receipt: string;
 }
 
-const OrderWorkflow = defineWorkflow<TestEnv, OrderParams>()({
+const OrderWorkflow = workflow<TestEnv, OrderParams>()({
     steps: {
         charge: (_wf, amount: number) => `receipt:${amount}`,
     },
@@ -187,7 +187,7 @@ describe("getWorkflowStub()", () => {
             readonly sku: string;
         }
 
-        const OtherWorkflow = defineWorkflow<TestEnv, OtherParams>()({
+        const OtherWorkflow = workflow<TestEnv, OtherParams>()({
             steps: { load: (_wf, sku: string) => sku },
             run: async (wf) => ({ sku: await wf.steps.load(wf.params.sku) }),
         });
