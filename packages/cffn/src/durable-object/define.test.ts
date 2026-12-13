@@ -615,6 +615,61 @@ describe(defineDurableObject, () => {
         expect(() => new BrokenVars(state(), env)).toThrow("vars failed");
     });
 
+    it("awaits an async vars factory before init and handlers", async () => {
+        const events: string[] = [];
+
+        const AsyncVars = defineDurableObject({
+            vars: async (doState: DurableObjectState, doEnv: TestEnv) => {
+                events.push("vars:start");
+
+                const hits = (await doState.storage.get<number>("hits")) ?? 0;
+
+                events.push("vars:end");
+
+                return { greeting: doEnv.GREETING, hits };
+            },
+            init: ({ vars }) => {
+                events.push("init");
+                vars.hits += 1;
+            },
+            methods: {
+                read({ vars }) {
+                    events.push("read");
+
+                    return vars.hits;
+                },
+            },
+        });
+
+        const mockState = state();
+        await mockState.storage.put("hits", 4);
+
+        const instance = new AsyncVars(mockState, env);
+
+        await expect(instance.read()).resolves.toBe(5);
+        expect(events).toStrictEqual([
+            "vars:start",
+            "vars:end",
+            "init",
+            "read",
+        ]);
+    });
+
+    it("surfaces async vars failures through the first handler", async () => {
+        const BrokenVars = defineDurableObject({
+            vars: async () => {
+                throw new Error("async vars failed");
+            },
+            methods: {
+                read: () => 1,
+            },
+        });
+
+        const instance = new BrokenVars(state(), env);
+
+        await expect(instance.read()).rejects.toThrow("async vars failed");
+    });
+
     it("propagates errors thrown by lifecycle handlers", async () => {
         const FailLifecycle = defineDurableObject({
             alarm: () => {

@@ -63,14 +63,21 @@ export interface DoWebSocketHandlers<Ctx> {
  *   `structuredClone` for every instance, so instances never share mutable
  *   state. It must be structured-cloneable: no functions, class instances,
  *   or host objects.
- * - A factory `(state, env) => Vars` is called once per instance and may build
- *   anything, including functions, classes, or `WeakMap`s.
+ * - A factory `(state, env) => Vars | Promise<Vars>` is called once per
+ *   instance and may build anything, including functions, classes, or
+ *   `WeakMap`s. An async factory is awaited inside
+ *   `DurableObjectState.blockConcurrencyWhile(...)` before `init` and before
+ *   any handler runs.
  *
  * Either form is discarded when the instance is evicted or hibernates.
  */
 export type DoVars<Env, Vars> =
     | Vars
-    | ((this: void, state: DurableObjectState, env: Env) => Vars);
+    | ((
+          this: void,
+          state: DurableObjectState,
+          env: Env
+      ) => Vars | Promise<Vars>);
 
 /** A functional Durable Object definition. */
 export interface DoDefinition<
@@ -196,19 +203,23 @@ const cloneVars = <Value>(value: Value): Value => {
  * Resolves a definition's `vars` source for one instance.
  *
  * Value sources are deep-cloned per instance so separate instances in the same
- * isolate cannot share mutable state.
+ * isolate cannot share mutable state. Factories may return a promise; callers
+ * must await the result.
  */
 export const resolveVars = <Env, Vars>(
     source: DoVars<Env, Vars> | undefined,
     state: DurableObjectState,
     env: Env
-): Vars => {
+): Vars | Promise<Vars> => {
     if (source === undefined) {
         return undefined as Vars;
     }
 
     if (typeof source === "function") {
-        const factory = source as (state: DurableObjectState, env: Env) => Vars;
+        const factory = source as (
+            state: DurableObjectState,
+            env: Env
+        ) => Vars | Promise<Vars>;
 
         return factory(state, env);
     }
@@ -250,8 +261,7 @@ const assertValidMethodNames = (names: readonly string[]): void => {
 };
 
 interface RuntimeState<Env, Vars> {
-    readonly context: DoContext<Env, Vars>;
-    readonly ready: Promise<void>;
+    readonly ready: Promise<DoContext<Env, Vars>>;
 }
 
 const compile = <Env, Vars, Methods extends DoMethods<DoContext<Env, Vars>>>(
@@ -279,20 +289,24 @@ const compile = <Env, Vars, Methods extends DoMethods<DoContext<Env, Vars>>>(
         constructor(ctx: DurableObjectState, env: Env) {
             super(ctx, env);
 
-            const vars = resolveVars(varsSource, ctx, env);
-
-            const context: DoContext<Env, Vars> = {
-                ctx,
-                env,
-                id: ctx.id,
-                storage: ctx.storage,
-                vars,
-            };
+            const varsResult = resolveVars(varsSource, ctx, env);
 
             const ready = ctx.blockConcurrencyWhile(async () => {
+                const vars = await varsResult;
+
+                const context: DoContext<Env, Vars> = {
+                    ctx,
+                    env,
+                    id: ctx.id,
+                    storage: ctx.storage,
+                    vars,
+                };
+
                 if (initHandler !== undefined) {
                     await initHandler(context);
                 }
+
+                return context;
             });
 
             // Initialization errors are re-surfaced through the first handler.
@@ -300,7 +314,7 @@ const compile = <Env, Vars, Methods extends DoMethods<DoContext<Env, Vars>>>(
             // rejection before an RPC arrives.
             void ready.catch(() => {});
 
-            states.set(this, { context, ready });
+            states.set(this, { ready });
         }
     }
 
@@ -327,10 +341,9 @@ const compile = <Env, Vars, Methods extends DoMethods<DoContext<Env, Vars>>>(
             enumerable: false,
             writable: true,
             async value(this: object, ...args: unknown[]) {
-                const state = getState(this);
-                await state.ready;
+                const context = await getState(this).ready;
 
-                return await invokeMethod(invoke, state.context, args);
+                return await invokeMethod(invoke, context, args);
             },
         });
     };

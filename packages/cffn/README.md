@@ -76,7 +76,7 @@ const hits = await counter.increment(1); // number
 
 ### `vars`
 
-- Plain values are `structuredClone`d per instance. Use `(state, env) => Vars` for non-cloneable or env-dependent state.
+- Plain values are `structuredClone`d per instance. Use `(state, env) => Vars | Promise<Vars>` for non-cloneable, env-dependent, or async setup; the factory is awaited inside `blockConcurrencyWhile` before `init` and handlers.
 - `vars` resets on eviction and hibernation; persist durable state in `context.storage`.
 - `init`/`setup` runs inside `blockConcurrencyWhile`; keep it idempotent and short.
 

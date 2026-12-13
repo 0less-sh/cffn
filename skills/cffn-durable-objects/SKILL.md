@@ -33,7 +33,7 @@ export const Counter = defineDurableObject({
 });
 ```
 
-Fields: `methods` every handler is `(context, ...args) => Result | Promise<Result>`; `vars` per-instance state; `init`/`setup` run inside `DurableObjectState.blockConcurrencyWhile` (`init` wins); `alarm`, `fetch`, `connect`, and `websocket: { message, close, error }` for lifecycle events. Export the class value itself — `export { Counter }` — because wrappers live on the prototype.
+Fields: `methods` every handler is `(context, ...args) => Result | Promise<Result>`; `vars` per-instance state; an async `vars` factory is awaited before `init` and every handler; `init`/`setup` run inside `DurableObjectState.blockConcurrencyWhile` (`init` wins); `alarm`, `fetch`, `connect`, and `websocket: { message, close, error }` for lifecycle events. Export the class value itself — `export { Counter }` — because wrappers live on the prototype.
 
 ## `context` is a `DoContext`
 
@@ -53,7 +53,7 @@ So hibernation is `context.ctx.acceptWebSocket(server)`, and the transactional s
 
 ## `vars` versus `storage`
 
-`vars` is per active instance. It is cloned from a plain value (via `structuredClone`) or built by a factory `(state, env) => Vars` on every construction, and it is lost on eviction and hibernation. `context.storage` is durable.
+`vars` is per active instance. It is cloned from a plain value (via `structuredClone`) or built by a factory `(state, env) => Vars | Promise<Vars>` on every construction, and it is lost on eviction and hibernation. An async factory is awaited inside `blockConcurrencyWhile` before `init` and handlers, so it can read `state.storage`. `context.storage` is durable.
 
 - Plain value: must be structured-cloneable. A value that is not fails at definition time with a message pointing at the factory form.
 - Factory: the first parameter is the `DurableObjectState`, called `state` to distinguish it from the handler's `context`. Use it for functions, `WeakMap`, class instances, or state that depends on `env`. Annotate the `env` parameter and the return type so `Env`/`Vars` are inferred everywhere.
@@ -79,7 +79,7 @@ const Session = defineDurableObject({
 });
 ```
 
-Environment typing: `Env` defaults to `Cloudflare.Env` (what `cf workers types` generates). For a hand-written environment, annotate one handler context — `init: (context: DoContext<MyEnv, MyVars>) => ...` — or annotate both the `env` parameter and the return type of a `vars` factory. Passing only `<MyEnv>` as a type argument degrades `vars` to `undefined`; do not do it.
+Environment typing: `Env` defaults to `Cloudflare.Env` (what `cf workers types` generates). For a hand-written environment, annotate one handler context — `init: (context: DoContext<MyEnv, MyVars>) => ...` — or annotate both the `env` parameter and the return type of a `vars` factory; for an async factory, the return type annotation is what resolves `Vars`. Passing only `<MyEnv>` as a type argument degrades `vars` to `undefined`; do not do it.
 
 ## RPC rules
 

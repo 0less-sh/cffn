@@ -311,6 +311,17 @@ export const createMockDurableObjectState = (
 const isClassValue = (value: unknown): value is AnyDoClass =>
     typeof value === "function";
 
+const isPromiseLike = (value: unknown): value is PromiseLike<unknown> => {
+    if (
+        value === null ||
+        (typeof value !== "object" && typeof value !== "function")
+    ) {
+        return false;
+    }
+
+    return "then" in value && typeof value.then === "function";
+};
+
 interface DefinitionInput {
     readonly methods: unknown;
 }
@@ -369,25 +380,50 @@ const createTestDoCtxImpl = (
 
     const env = optionEnv ?? {};
 
-    const vars = Object.hasOwn(options, "vars")
+    const varsResult: unknown = Object.hasOwn(options, "vars")
         ? optionVars
         : resolveVars(definition.vars, state, env as unknown);
+
+    let vars: unknown;
+    let varsReady = false;
 
     const context: DoContext<unknown, unknown> = {
         ctx: state,
         env,
         id: state.id,
         storage: state.storage,
-        vars,
+        get vars() {
+            if (!varsReady) {
+                throw new Error(
+                    "cffn: `vars` is not ready. Await `test.ready` before reading it when the definition's `vars` factory is async."
+                );
+            }
+
+            return vars;
+        },
     };
 
     const initHandler = definition.init ?? definition.setup;
 
-    const ready = state.blockConcurrencyWhile(async () => {
+    const runInit = async (): Promise<void> => {
         if (initHandler !== undefined) {
             await initHandler(context);
         }
-    });
+    };
+
+    let ready: Promise<void>;
+
+    if (isPromiseLike(varsResult)) {
+        ready = state.blockConcurrencyWhile(async () => {
+            vars = await varsResult;
+            varsReady = true;
+            await runInit();
+        });
+    } else {
+        vars = varsResult;
+        varsReady = true;
+        ready = state.blockConcurrencyWhile(runInit);
+    }
 
     void ready.catch(() => {});
 
@@ -452,7 +488,9 @@ const createTestDoCtxImpl = (
     return {
         context,
         env,
-        vars,
+        get vars() {
+            return context.vars;
+        },
         ready,
         call,
         alarm,

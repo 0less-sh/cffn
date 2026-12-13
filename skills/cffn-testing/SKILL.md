@@ -39,7 +39,7 @@ it("increments in vars", async () => {
 The harness accepts the definition object or the class returned by `defineDurableObject`. It exposes:
 
 - `context` — the `DoContext` handed to handlers; the mock `DurableObjectState` is `context.ctx`.
-- `env`, `vars` — the resolved bindings and the definition's state.
+- `env`, `vars` — the resolved bindings and the definition's state. For an async `vars` factory, await `test.ready` before reading `test.vars`; reading it early throws.
 - `ready` — resolves after `init`/`setup`; rejects if they throw.
 - `call(name, ...args)` — typed from the definition's method arguments and awaited result.
 - `alarm(info?)`, `fetch(request)`, `connect(socket)`.

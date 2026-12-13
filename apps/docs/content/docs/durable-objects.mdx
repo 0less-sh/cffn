@@ -27,7 +27,7 @@ export const Counter = defineDurableObject({
 | Field | Type | Description |
 | --- | --- | --- |
 | `methods` | `{ [name]: (context, ...args) => Result }` | Your RPC handlers, where `context` is the definition's `DoContext`. Each one is exposed on the instance as `(...args) => Promise<Awaited<Result>>`. |
-| `vars` | `Vars \| (state, env) => Vars` | State that belongs to one active instance. `state` is Cloudflare's `DurableObjectState`. See [vars](#vars). |
+| `vars` | `Vars \| (state, env) => Vars \| Promise<Vars>` | State that belongs to one active instance. `state` is Cloudflare's `DurableObjectState`. See [vars](#vars). |
 | `init` / `setup` | `(context) => void \| Promise<void>` | Runs inside `DurableObjectState.blockConcurrencyWhile(...)`, before any RPC, alarm, fetch, or WebSocket event. If you set both, `init` wins. |
 | `alarm` | `(context, alarmInfo?) => void \| Promise<void>` | Runs when a scheduled alarm fires. |
 | `fetch` | `(context, request) => Response \| Promise<Response>` | Handles the calls made through `stub.fetch(...)`. |
@@ -50,7 +50,7 @@ interface DoContext<Env, Vars> {
 }
 ```
 
-`ctx`, `env`, `id`, and `storage` are the Cloudflare surfaces you already know. `vars` holds the value from your definition.
+`ctx`, `env`, `id`, and `storage` are the Cloudflare surfaces you already know. `vars` holds the resolved value from your definition; an async `vars` factory is awaited before the context reaches a handler.
 
 Destructure `context` in the parameter list when a handler only needs some fields:
 
@@ -120,7 +120,20 @@ const Session = defineDurableObject({
 });
 ```
 
-Annotate both the `env` parameter and the return type, so `Env` and `Vars` are inferred everywhere.
+Annotate both the `env` parameter and the return type, so `Env` and `Vars` are inferred everywhere. For an async factory, the return type annotation is what resolves `Vars`; without it, TypeScript may fall back to `undefined` in handlers.
+
+The factory may be async. cffn awaits it inside `blockConcurrencyWhile` before `init` and before any handler runs, so it can read storage or wait on other setup:
+
+```ts
+const Ledger = defineDurableObject({
+    vars: async (state): Promise<{ total: number }> => ({
+        total: (await state.storage.get<number>("total")) ?? 0,
+    }),
+    methods: {
+        total: ({ vars }) => vars.total,
+    },
+});
+```
 
 A bare function is always read as a factory. To keep a function inside `vars`, wrap it: `vars: () => ({ log: (line: string) => console.log(line) })`.
 
@@ -271,7 +284,7 @@ it("increments in vars", async () => {
 });
 ```
 
-The harness exposes `context` (the `DoContext`, which carries the mock `DurableObjectState` as `context.ctx`), `env`, `vars`, `ready`, and `call(name, ...args)` typed with the definition's arguments and results, plus `alarm`, `fetch`, `connect`, and `websocket.message/close/error`. Each runner maps to one definition field, and calling the runner for a handler you did not declare throws.
+The harness exposes `context` (the `DoContext`, which carries the mock `DurableObjectState` as `context.ctx`), `env`, `vars`, `ready`, and `call(name, ...args)` typed with the definition's arguments and results, plus `alarm`, `fetch`, `connect`, and `websocket.message/close/error`. Each runner maps to one definition field, and calling the runner for a handler you did not declare throws. When the definition uses an async `vars` factory, await `test.ready` before reading `test.vars`.
 
 The harness provides an in-memory key/value `storage`, a mock `blockConcurrencyWhile`, and mock `acceptWebSocket`/`getWebSockets`. It does not implement SQL, facets, bookmarks, synchronous storage, or real sockets. Pass `options.state` to supply a different state surface.
 

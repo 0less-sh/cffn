@@ -28,4 +28,32 @@ describe("destructured handler context", () => {
             hits: 2,
         });
     });
+
+    it("infers the resolved vars type from an async factory", async () => {
+        const Counter = defineDurableObject({
+            vars: async (state): Promise<{ hits: number }> => {
+                const hits = (await state.storage.get<number>("hits")) ?? 0;
+
+                return { hits };
+            },
+            methods: {
+                increment({ vars }) {
+                    expectTypeOf(vars).toEqualTypeOf<{ hits: number }>();
+                    vars.hits += 1;
+
+                    return vars.hits;
+                },
+            },
+        });
+
+        const test = createTestDoCtx(Counter);
+
+        expect(() => test.vars).toThrow(/test\.ready/u);
+
+        await test.ready;
+
+        expect(test.vars).toStrictEqual({ hits: 0 });
+        await expect(test.call("increment")).resolves.toBe(1);
+        expect(test.vars).toStrictEqual({ hits: 1 });
+    });
 });
