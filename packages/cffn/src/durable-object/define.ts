@@ -329,6 +329,8 @@ const compile = <Env, Vars, Methods extends DoMethods<DoContext<Env, Vars>>>(
                 return;
             }
 
+            let synchronousContext: DoContext<Env, Vars> | undefined;
+
             const ready = ctx.blockConcurrencyWhile(async () => {
                 const vars = isPromiseLike(varsResult)
                     ? await varsResult
@@ -337,11 +339,26 @@ const compile = <Env, Vars, Methods extends DoMethods<DoContext<Env, Vars>>>(
                 const context = createContext(ctx, env, vars);
 
                 if (initHandler !== undefined) {
-                    await initHandler(context);
+                    const initResult = initHandler(context);
+
+                    if (isPromiseLike(initResult)) {
+                        await initResult;
+                    }
                 }
+
+                synchronousContext = context;
 
                 return context;
             });
+
+            // The gate callback completes synchronously when both vars and
+            // init are synchronous. Store the context directly so handlers do
+            // not await an already-resolved promise on every call.
+            if (synchronousContext !== undefined) {
+                states.set(this, { context: synchronousContext });
+
+                return;
+            }
 
             // Initialization errors are re-surfaced through the first handler.
             // Handled here so an idle instance does not emit an unhandled
@@ -380,7 +397,7 @@ const compile = <Env, Vars, Methods extends DoMethods<DoContext<Env, Vars>>>(
                 const context =
                     "context" in state ? state.context : await state.ready;
 
-                return await invokeMethod(invoke, context, args);
+                return invokeMethod(invoke, context, args);
             },
         });
     };

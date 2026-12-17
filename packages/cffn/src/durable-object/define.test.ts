@@ -183,6 +183,34 @@ describe(durableObject, () => {
         await expect(instance.fail()).rejects.toThrow("sync failure");
     });
 
+    it("exposes the context synchronously when init is synchronous", async () => {
+        const events: string[] = [];
+
+        const SyncInit = durableObject({
+            vars: { hits: 0 },
+            init: ({ vars }) => {
+                events.push("init");
+                vars.hits = 1;
+            },
+            methods: {
+                read({ vars }) {
+                    events.push("read");
+
+                    return vars.hits;
+                },
+            },
+        });
+
+        const mockState = state();
+        const spy = vi.spyOn(mockState, "blockConcurrencyWhile");
+        const instance = new SyncInit(mockState, env);
+        const result = instance.read();
+
+        expect(spy).toHaveBeenCalledOnce();
+        expect(events).toStrictEqual(["init", "read"]);
+        await expect(result).resolves.toBe(1);
+    });
+
     it("blocks RPCs until an async init resolves", async () => {
         const { promise: gate, resolve: release } =
             Promise.withResolvers<void>();
