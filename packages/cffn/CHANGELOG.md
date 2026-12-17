@@ -1,5 +1,11 @@
 # @cffn/cffn
 
+## 0.4.1
+
+### Patch Changes
+
+- [#42](https://github.com/RayhanHamada/cffn/pull/42) [`940690d`](https://github.com/RayhanHamada/cffn/commit/940690d6fc039e8c984435c1f30085f8f7447d14) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Speed up Durable Object startup for synchronous `init`/`setup`. When both `vars` and `init` complete without awaiting, cffn stores the context directly after `blockConcurrencyWhile` runs, so handlers skip awaiting an already-resolved gate promise and run immediately. The gate is still registered, and async `vars` or `init` keep the existing blocking behavior.
+
 ## 0.4.0
 
 ### Minor Changes
