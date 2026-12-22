@@ -75,15 +75,19 @@ jobs:
     docs:
         name: Publish docs
         # Docs are a release artifact: publish only when this run actually
-        # published a new version, or on manual dispatch. Changesets versions on
-        # one push (opens or updates the Version Packages PR, `published` is
-        # false) and publishes on the next one (the Version Packages merge,
-        # `published` is true), so the deploy happens exactly once per release.
+        # published a new version. Changesets versions on one push (opens or
+        # updates the Version Packages PR, `published` is false) and publishes
+        # on the next one (the Version Packages merge, `published` is true), so
+        # the deploy happens exactly once per release. Manual docs deploys use
+        # `.github/workflows/docs.yml`.
         needs: release
         if: |
             github.ref == 'refs/heads/main'
-            && (needs.release.outputs.published == 'true' || github.event_name == 'workflow_dispatch')
+            && needs.release.outputs.published == 'true'
         runs-on: ubuntu-latest
+        concurrency:
+            group: docs-pages
+            cancel-in-progress: false
         timeout-minutes: 20
         permissions:
             contents: read

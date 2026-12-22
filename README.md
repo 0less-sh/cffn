@@ -112,4 +112,4 @@ vp run ready   # build, check, skills, test: the same gate CI runs
 
 Package-level scripts work too, for example `vp run @cffn/cffn#test` or `vp run playground#dev`.
 
-`apps/docs` is a Fumadocs site on Astro, statically built and deployed to GitHub Pages by the `docs` job in `.github/workflows/release.yml` when a version is released (or on manual dispatch). Run it with `vp run docs#dev` (Astro dev server at `http://localhost:4321/cffn/`), build it with `vp run docs#build`, and preview the static output with `vp run docs#preview`.
+`apps/docs` is a Fumadocs site on Astro, statically built and deployed to GitHub Pages by the `docs` job in `.github/workflows/release.yml` when a version is released. Run the **Docs** workflow manually to publish without a release. Run it locally with `vp run docs#dev` (Astro dev server at `http://localhost:4321/cffn/`), build it with `vp run docs#build`, and preview the static output with `vp run docs#preview`.

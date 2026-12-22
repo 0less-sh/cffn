@@ -1,0 +1,55 @@
+name: Docs
+
+on:
+    workflow_dispatch:
+
+concurrency:
+    group: docs-pages
+    cancel-in-progress: false
+
+permissions:
+    contents: read
+    pages: write
+    id-token: write
+
+jobs:
+    build:
+        name: Build docs
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: voidzero-dev/setup-vp@v1.22.0
+              with:
+                  node-version: "24"
+                  cache: true
+
+            - name: Configure GitHub Pages
+              id: pages
+              uses: actions/configure-pages@v6
+
+            - name: Build docs
+              env:
+                  # `actions/configure-pages` resolves the origin and base path
+                  # for project sites, user sites, and custom domains.
+                  DOCS_SITE: ${{ steps.pages.outputs.origin }}
+                  DOCS_BASE: ${{ steps.pages.outputs.base_path }}
+              run: vp run --no-cache docs#build
+
+            - uses: actions/upload-pages-artifact@v5
+              with:
+                  path: apps/docs/dist
+                  # `dist/.well-known` must be included in the artifact.
+                  include-hidden-files: true
+
+    deploy:
+        name: Deploy docs
+        needs: build
+        runs-on: ubuntu-latest
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        steps:
+            - id: deployment
+              uses: actions/deploy-pages@v5
