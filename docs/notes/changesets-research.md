@@ -2,7 +2,7 @@
 
 Research target: how to publish `packages/cffn` (npm name `@cffn/cffn`) from a Bun-workspaces
 monorepo with `changesets/action`, and what to configure in this repo
-(`RayhanHamada/cffn`, default branch `main`, Node 24 in CI, Bun 1.4.5, `voidzero-dev/setup-vp`).
+(`0less-sh/cffn`, default branch `main`, Node 24 in CI, Bun 1.4.5, `voidzero-dev/setup-vp`).
 
 All version numbers below were read from the npm registry and the GitHub API on **2026-12-08**.
 
@@ -178,7 +178,7 @@ And `privatePackages.tag: true` with `version: false` is a hard validation error
 ```json
 {
     "$schema": "https://unpkg.com/@changesets/config@4.1.0/schema.json",
-    "changelog": ["@changesets/changelog-github", { "repo": "RayhanHamada/cffn" }],
+    "changelog": ["@changesets/changelog-github", { "repo": "0less-sh/cffn" }],
     "commit": false,
     "access": "public",
     "baseBranch": "main",
@@ -686,7 +686,7 @@ longer prints (pitfall 1). Pinned to the exact release tag rather than the movin
 ```json
 {
     "$schema": "https://unpkg.com/@changesets/config@4.1.0/schema.json",
-    "changelog": ["@changesets/changelog-github", { "repo": "RayhanHamada/cffn" }],
+    "changelog": ["@changesets/changelog-github", { "repo": "0less-sh/cffn" }],
     "access": "public",
     "baseBranch": "main",
     "bumpVersionsWithWorkspaceProtocolOnly": true,

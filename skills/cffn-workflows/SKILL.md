@@ -4,7 +4,7 @@ description: Define, run, and call Cloudflare Workflows with cffn's workflow, ge
 license: MIT
 compatibility: Requires the @cffn/cffn package and a Workers project with `cloudflare:workers` types.
 metadata:
-  author: RayhanHamada
+  author: 0less-sh
   version: "0.3.0"
 ---
 

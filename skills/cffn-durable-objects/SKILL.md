@@ -4,7 +4,7 @@ description: Define and call Cloudflare Durable Objects with cffn's durableObjec
 license: MIT
 compatibility: Requires the @cffn/cffn package and a Workers project with `cloudflare:workers` types; compatibility date 2024-04-03 or later for RPC.
 metadata:
-  author: RayhanHamada
+  author: 0less-sh
   version: "0.2.0"
 ---
 

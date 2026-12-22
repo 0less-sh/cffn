@@ -22,7 +22,7 @@ export const docsRoute = withBase("/docs");
 export const docsImageRoute = withBase("/og/docs");
 
 export const gitConfig = {
-    user: "RayhanHamada",
+    user: "0less-sh",
     repo: "cffn",
     branch: "main",
 };

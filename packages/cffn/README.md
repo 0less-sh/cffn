@@ -2,7 +2,7 @@
 
 A small, functional API over Cloudflare Durable Objects, Workflows, and Workers. Define plain objects, get typed RPC and real platform classes.
 
-[Documentation](https://cffn.rayhanhamada.workers.dev/) · [Examples](https://github.com/RayhanHamada/cffn/tree/main/examples)
+[Documentation](https://0less-sh.github.io/cffn/) · [Examples](https://github.com/0less-sh/cffn/tree/main/examples)
 
 ## Install
 
@@ -118,7 +118,7 @@ Dynamic Workflows: `dynamicWorkflow` compiles a dispatcher and `getDynamicWorkfl
 npm install @cloudflare/dynamic-workflows
 ```
 
-See the [guide](https://cffn.rayhanhamada.workers.dev/docs/dynamic-workflows).
+See the [guide](https://0less-sh.github.io/cffn/docs/dynamic-workflows).
 
 ## Worker handlers
 
@@ -166,4 +166,4 @@ Under Node/Vitest, alias `cloudflare:workers` to a constructor shim, or use `@cl
 - Workflows replay `run`: keep side effects inside steps, use stable step names, and execute at least one step.
 - `cloudflare:workers` stays external in the published bundle and is resolved by the Workers runtime.
 
-Full guides and every API detail: [cffn.rayhanhamada.workers.dev](https://cffn.rayhanhamada.workers.dev/).
+Full guides and every API detail: [0less-sh.github.io/cffn](https://0less-sh.github.io/cffn/).

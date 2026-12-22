@@ -68,7 +68,7 @@ export const CodeWindow = ({ file, children }: WindowProps) => (
 );
 
 export const INSTALL_COMMAND = "npm i @cffn/cffn";
-export const SKILLS_INSTALL_COMMAND = "npx skills@latest add rayhanhamada/cffn";
+export const SKILLS_INSTALL_COMMAND = "npx skills@latest add 0less-sh/cffn";
 
 export const CommandPill = ({ command }: { readonly command: string }) => {
     const [copied, setCopied] = useState(false);

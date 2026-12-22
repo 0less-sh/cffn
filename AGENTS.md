@@ -182,7 +182,7 @@ Publishing uses [Changesets](https://changesets.dev). `packages/cffn` publishes 
 
 Publishing authenticates in one of two ways:
 
-- **Trusted publishing (recommended).** On npmjs.com → `@cffn/cffn` → Settings → Trusted publishing, add a GitHub Actions publisher for repository `RayhanHamada/cffn`, workflow `release.yml`, with **`npm publish` allowed** (not just stage). No secret is needed: npm exchanges the workflow's OIDC token for a short-lived credential and attaches provenance automatically. Trust can only be registered once the package exists, so the first version needs a one-off interactive publish:
+- **Trusted publishing (recommended).** On npmjs.com → `@cffn/cffn` → Settings → Trusted publishing, add a GitHub Actions publisher for repository `0less-sh/cffn`, workflow `release.yml`, with **`npm publish` allowed** (not just stage). No secret is needed: npm exchanges the workflow's OIDC token for a short-lived credential and attaches provenance automatically. Trust can only be registered once the package exists, so the first version needs a one-off interactive publish:
 
     ```bash
     cd packages/cffn

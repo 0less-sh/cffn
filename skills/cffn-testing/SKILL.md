@@ -4,7 +4,7 @@ description: Test cffn Durable Objects, Workflows, and handlers in plain Node or
 license: MIT
 compatibility: Requires the @cffn/cffn package; real-runtime tests need @cloudflare/vitest-plugin and a Workers project.
 metadata:
-  author: RayhanHamada
+  author: 0less-sh
   version: "0.2.0"
 ---
 

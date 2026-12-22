@@ -4,7 +4,7 @@ description: Type a Cloudflare Worker default export with cffn's handlers helper
 license: MIT
 compatibility: Requires the @cffn/cffn package and a Workers project with `cloudflare:workers` types.
 metadata:
-  author: RayhanHamada
+  author: 0less-sh
   version: "0.2.0"
 ---
 

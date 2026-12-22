@@ -5,7 +5,7 @@
     "license": "MIT",
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/RayhanHamada/cffn.git",
+        "url": "git+https://github.com/0less-sh/cffn.git",
         "directory": "packages/cffn"
     },
     "files": [

@@ -1,6 +1,6 @@
 # cffn (cloudflare functional)
 
-[![CI](https://github.com/RayhanHamada/cffn/actions/workflows/ci.yml/badge.svg)](https://github.com/RayhanHamada/cffn/actions/workflows/ci.yml)
+[![CI](https://github.com/0less-sh/cffn/actions/workflows/ci.yml/badge.svg)](https://github.com/0less-sh/cffn/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/%40cffn%2Fcffn?label=npm)](https://www.npmjs.com/package/@cffn/cffn)
 [![npm downloads](https://img.shields.io/npm/dm/%40cffn%2Fcffn)](https://www.npmjs.com/package/@cffn/cffn)
 [![license](https://img.shields.io/npm/l/%40cffn%2Fcffn)](https://www.npmjs.com/package/@cffn/cffn)
@@ -9,7 +9,7 @@
 
 A small, functional API over Workers, Durable Objects, and Workflows, inspired by [RivetKit](https://github.com/rivet-dev/rivet/tree/main/rivetkit-typescript). Describe state and behavior in plain objects, and get typed RPC, per-instance vars, lifecycle hooks, and a test harness. Everything compiles to real `DurableObject`, `WorkflowEntrypoint`, and `ExportedHandler` classes.
 
-[**Documentation**](https://rayhanhamada.github.io/cffn/) · [Package README](packages/cffn/README.md) · [Examples](examples/) · [Agent skills](skills/README.md)
+[**Documentation**](https://0less-sh.github.io/cffn/) · [Package README](packages/cffn/README.md) · [Examples](examples/) · [Agent skills](skills/README.md)
 
 ```bash
 npm install @cffn/cffn
@@ -81,7 +81,7 @@ const { status, output } = await instance.status();
 
 ## Where to next
 
-- **[Full documentation](https://rayhanhamada.github.io/cffn/)** — guides and every API.
+- **[Full documentation](https://0less-sh.github.io/cffn/)** — guides and every API.
 - **[Package README](packages/cffn/README.md)** — install, quick starts, and an API map.
 - **[Playground](examples/playground/README.md)** — a runnable plain Worker.
 - **[TanStack Start playground](examples/playground-tstart/README.md)** — cffn inside a full-stack app.
@@ -91,7 +91,7 @@ const { status, output } = await instance.status();
 [`skills/`](skills/README.md) ships four agent skills in the [agentskills.io](https://agentskills.io/specification) format, discoverable by the [skills.sh](https://skills.sh) CLI: `cffn-durable-objects`, `cffn-workflows`, `cffn-worker-handlers`, and `cffn-testing`.
 
 ```bash
-npx skills@latest add rayhanhamada/cffn
+npx skills@latest add 0less-sh/cffn
 ```
 
 ## Development

@@ -4,19 +4,19 @@
 
 ### Patch Changes
 
-- [#42](https://github.com/RayhanHamada/cffn/pull/42) [`940690d`](https://github.com/RayhanHamada/cffn/commit/940690d6fc039e8c984435c1f30085f8f7447d14) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Speed up Durable Object startup for synchronous `init`/`setup`. When both `vars` and `init` complete without awaiting, cffn stores the context directly after `blockConcurrencyWhile` runs, so handlers skip awaiting an already-resolved gate promise and run immediately. The gate is still registered, and async `vars` or `init` keep the existing blocking behavior.
+- [#42](https://github.com/0less-sh/cffn/pull/42) [`940690d`](https://github.com/0less-sh/cffn/commit/940690d6fc039e8c984435c1f30085f8f7447d14) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Speed up Durable Object startup for synchronous `init`/`setup`. When both `vars` and `init` complete without awaiting, cffn stores the context directly after `blockConcurrencyWhile` runs, so handlers skip awaiting an already-resolved gate promise and run immediately. The gate is still registered, and async `vars` or `init` keep the existing blocking behavior.
 
 ## 0.4.0
 
 ### Minor Changes
 
-- [#39](https://github.com/RayhanHamada/cffn/pull/39) [`76a8dd3`](https://github.com/RayhanHamada/cffn/commit/76a8dd34abdd41dc0f76553450d772516722b644) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Allow `vars` factories to be async. cffn awaits the factory inside `blockConcurrencyWhile` before `init` and any handler runs, so it can read `state.storage` or await other setup. `createTestDoCtx` resolves async factories through `test.ready`; await it before reading `test.vars`.
+- [#39](https://github.com/0less-sh/cffn/pull/39) [`76a8dd3`](https://github.com/0less-sh/cffn/commit/76a8dd34abdd41dc0f76553450d772516722b644) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Allow `vars` factories to be async. cffn awaits the factory inside `blockConcurrencyWhile` before `init` and any handler runs, so it can read `state.storage` or await other setup. `createTestDoCtx` resolves async factories through `test.ready`; await it before reading `test.vars`.
 
-- [#39](https://github.com/RayhanHamada/cffn/pull/39) [`1faa82b`](https://github.com/RayhanHamada/cffn/commit/1faa82bc1c581a7e199f27eb058ede4c41dbe538) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Breaking change: rename the handler context argument from `ctx` to `context`, and the `DoContext` property that exposes Cloudflare's `DurableObjectState` from `state` back to `ctx`.
+- [#39](https://github.com/0less-sh/cffn/pull/39) [`1faa82b`](https://github.com/0less-sh/cffn/commit/1faa82bc1c581a7e199f27eb058ede4c41dbe538) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Breaking change: rename the handler context argument from `ctx` to `context`, and the `DoContext` property that exposes Cloudflare's `DurableObjectState` from `state` back to `ctx`.
   
   Handlers now read `context.vars`, `context.storage`, `context.id`, and `context.env`; the raw `DurableObjectState` is `context.ctx`. Destructuring the parameter is supported and inferred, for example `increment({ vars }, by)`. The test harness exposes the context as `test.context` instead of `test.ctx`. Update handlers that reach the raw state, for example `ctx.state.acceptWebSocket(server)` becomes `context.ctx.acceptWebSocket(server)`.
 
-- [#39](https://github.com/RayhanHamada/cffn/pull/39) [`6cb0435`](https://github.com/RayhanHamada/cffn/commit/6cb04352ca066891ada129d1f25a2526b7de0665) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Breaking change: rename the definition factories to drop the `define` prefix.
+- [#39](https://github.com/0less-sh/cffn/pull/39) [`6cb0435`](https://github.com/0less-sh/cffn/commit/6cb04352ca066891ada129d1f25a2526b7de0665) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Breaking change: rename the definition factories to drop the `define` prefix.
   
   - `defineDurableObject` → `durableObject`
   - `defineWorkflow` → `workflow`
@@ -26,42 +26,42 @@
 
 ### Patch Changes
 
-- [#39](https://github.com/RayhanHamada/cffn/pull/39) [`7c8436f`](https://github.com/RayhanHamada/cffn/commit/7c8436f9a6c208a448a500243ee27688aa769592) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Reduce Durable Object RPC dispatch overhead. Handler invocation now forwards the handler's result directly instead of passing it through an extra async wrapper; generated methods still return promises, so the public API is unchanged.
+- [#39](https://github.com/0less-sh/cffn/pull/39) [`7c8436f`](https://github.com/0less-sh/cffn/commit/7c8436f9a6c208a448a500243ee27688aa769592) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Reduce Durable Object RPC dispatch overhead. Handler invocation now forwards the handler's result directly instead of passing it through an extra async wrapper; generated methods still return promises, so the public API is unchanged.
 
-- [#39](https://github.com/RayhanHamada/cffn/pull/39) [`1768501`](https://github.com/RayhanHamada/cffn/commit/1768501b8e7b0f3cb001258e0a9674e229e1891c) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Speed up Durable Object construction and handler calls. When `vars` resolves synchronously and no `init`/`setup` is defined, cffn skips `blockConcurrencyWhile` and stores the ready context on the instance, so handlers do not await a promise before running.
+- [#39](https://github.com/0less-sh/cffn/pull/39) [`1768501`](https://github.com/0less-sh/cffn/commit/1768501b8e7b0f3cb001258e0a9674e229e1891c) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Speed up Durable Object construction and handler calls. When `vars` resolves synchronously and no `init`/`setup` is defined, cffn skips `blockConcurrencyWhile` and stores the ready context on the instance, so handlers do not await a promise before running.
 
 ## 0.3.0
 
 ### Minor Changes
 
-- [#33](https://github.com/RayhanHamada/cffn/pull/33) [`b13d68d`](https://github.com/RayhanHamada/cffn/commit/b13d68da7cf9ef4dea8d7d2911316f38074ce572) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - `handlers` now defaults its `Env` type parameter to `unknown` instead of `Cloudflare.Env`. Annotate an `env` parameter (`fetch(_request, env: MyEnv)`) or pass `handlers<MyEnv>({ ... })` to type bindings; use `Cloudflare.Env` for the types generated by `cf workers types`.
+- [#33](https://github.com/0less-sh/cffn/pull/33) [`b13d68d`](https://github.com/0less-sh/cffn/commit/b13d68da7cf9ef4dea8d7d2911316f38074ce572) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - `handlers` now defaults its `Env` type parameter to `unknown` instead of `Cloudflare.Env`. Annotate an `env` parameter (`fetch(_request, env: MyEnv)`) or pass `handlers<MyEnv>({ ... })` to type bindings; use `Cloudflare.Env` for the types generated by `cf workers types`.
 
-- [#35](https://github.com/RayhanHamada/cffn/pull/35) [`02a90ea`](https://github.com/RayhanHamada/cffn/commit/02a90ea70b9003304cdc93f27d1f26b811367a03) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Breaking change: rename the `DoContext` property that exposes Cloudflare's `DurableObjectState` from `ctx.ctx` to `ctx.state`. Update handlers that reach the raw state, for example `ctx.ctx.acceptWebSocket(server)` becomes `ctx.state.acceptWebSocket(server)`. The `ctx.storage`, `ctx.env`, `ctx.id`, and `ctx.vars` properties are unchanged.
+- [#35](https://github.com/0less-sh/cffn/pull/35) [`02a90ea`](https://github.com/0less-sh/cffn/commit/02a90ea70b9003304cdc93f27d1f26b811367a03) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Breaking change: rename the `DoContext` property that exposes Cloudflare's `DurableObjectState` from `ctx.ctx` to `ctx.state`. Update handlers that reach the raw state, for example `ctx.ctx.acceptWebSocket(server)` becomes `ctx.state.acceptWebSocket(server)`. The `ctx.storage`, `ctx.env`, `ctx.id`, and `ctx.vars` properties are unchanged.
 
 ### Patch Changes
 
-- [#37](https://github.com/RayhanHamada/cffn/pull/37) [`aa61773`](https://github.com/RayhanHamada/cffn/commit/aa6177352dd5ea50b3f4a22096c763aa109b08b4) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Consolidate and regroup the core modules. Durable Object RPC and lifecycle handlers share one registration path, workflow hooks share a single lifecycle type, and the test harness builds its handlers from one runner factory. Source modules now live in domain folders: `durable-object/` (`define`, `rpc`, `stub`), `workflow/` (`define`, `stub`), `dynamic-workflow/`, and `testing/`. Added coverage for step config omission, rollback-only steps, vars factories, the compiled definition marker, stub id allocation errors, and the mock storage. No API or behavior changes.
+- [#37](https://github.com/0less-sh/cffn/pull/37) [`aa61773`](https://github.com/0less-sh/cffn/commit/aa6177352dd5ea50b3f4a22096c763aa109b08b4) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Consolidate and regroup the core modules. Durable Object RPC and lifecycle handlers share one registration path, workflow hooks share a single lifecycle type, and the test harness builds its handlers from one runner factory. Source modules now live in domain folders: `durable-object/` (`define`, `rpc`, `stub`), `workflow/` (`define`, `stub`), `dynamic-workflow/`, and `testing/`. Added coverage for step config omission, rollback-only steps, vars factories, the compiled definition marker, stub id allocation errors, and the mock storage. No API or behavior changes.
 
 ## 0.2.2
 
 ### Patch Changes
 
-- [#24](https://github.com/RayhanHamada/cffn/pull/24) [`cc04fc6`](https://github.com/RayhanHamada/cffn/commit/cc04fc64b257d998e49b34b8557bcaae7cc6c0ef) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Make `@cloudflare/dynamic-workflows` an optional peer dependency. Dynamic Workflow dispatcher helpers now ship on the `@cffn/cffn/dynamic-workflows` subpath, so the root entry no longer imports the package. Install `@cloudflare/dynamic-workflows` only when you use Dynamic Workflows.
+- [#24](https://github.com/0less-sh/cffn/pull/24) [`cc04fc6`](https://github.com/0less-sh/cffn/commit/cc04fc64b257d998e49b34b8557bcaae7cc6c0ef) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Make `@cloudflare/dynamic-workflows` an optional peer dependency. Dynamic Workflow dispatcher helpers now ship on the `@cffn/cffn/dynamic-workflows` subpath, so the root entry no longer imports the package. Install `@cloudflare/dynamic-workflows` only when you use Dynamic Workflows.
 
 ## 0.2.1
 
 ### Patch Changes
 
-- [#22](https://github.com/RayhanHamada/cffn/pull/22) [`95c124c`](https://github.com/RayhanHamada/cffn/commit/95c124ceffb06d03ca654ec3f0068c2f511d29ec) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Simplify the package README to the essentials: install, Durable Object and Workflow quick starts, testing, an API map, and links to the full documentation.
+- [#22](https://github.com/0less-sh/cffn/pull/22) [`95c124c`](https://github.com/0less-sh/cffn/commit/95c124ceffb06d03ca654ec3f0068c2f511d29ec) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Simplify the package README to the essentials: install, Durable Object and Workflow quick starts, testing, an API map, and links to the full documentation.
 
 ## 0.2.0
 
 ### Minor Changes
 
-- [#18](https://github.com/RayhanHamada/cffn/pull/18) [`3d7cf17`](https://github.com/RayhanHamada/cffn/commit/3d7cf1779b5cc4e40cb73b83c1fccb43c6354ce0) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Add a functional API for Cloudflare Dynamic Workflows. `defineDynamicWorkflow` compiles a tenant loader into a dispatcher `WorkflowEntrypoint` and exposes `bind(metadata)` for metadata-tagged Workflow bindings, `getDynamicWorkflowRunner` types Worker Loader entrypoints, and `DynamicWorkflowBinding` plus `MissingDispatcherMetadataError` are re-exported so dispatchers only depend on `@cffn/cffn`.
+- [#18](https://github.com/0less-sh/cffn/pull/18) [`3d7cf17`](https://github.com/0less-sh/cffn/commit/3d7cf1779b5cc4e40cb73b83c1fccb43c6354ce0) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Add a functional API for Cloudflare Dynamic Workflows. `defineDynamicWorkflow` compiles a tenant loader into a dispatcher `WorkflowEntrypoint` and exposes `bind(metadata)` for metadata-tagged Workflow bindings, `getDynamicWorkflowRunner` types Worker Loader entrypoints, and `DynamicWorkflowBinding` plus `MissingDispatcherMetadataError` are re-exported so dispatchers only depend on `@cffn/cffn`.
 
 ## 0.1.0
 
 ### Minor Changes
 
-- [#9](https://github.com/RayhanHamada/cffn/pull/9) [`fd15396`](https://github.com/RayhanHamada/cffn/commit/fd1539662b1f46832c77a207b2731b7e9a46967f) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - initial release
+- [#9](https://github.com/0less-sh/cffn/pull/9) [`fd15396`](https://github.com/0less-sh/cffn/commit/fd1539662b1f46832c77a207b2731b7e9a46967f) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - initial release
