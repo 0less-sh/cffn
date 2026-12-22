@@ -6,7 +6,7 @@ import { defineConfig } from "astro/config";
 const base = process.env.DOCS_BASE ?? "/cffn";
 
 export default defineConfig({
-    site: process.env.DOCS_SITE ?? "https://rayhanhamada.github.io",
+    site: process.env.DOCS_SITE ?? "https://0less-sh.github.io",
     base: base || "/",
     output: "static",
     integrations: [

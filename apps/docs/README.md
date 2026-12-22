@@ -12,7 +12,7 @@ vp run docs#typecheck # astro sync + tsc --noEmit
 ```
 
 Content lives in `content/docs`. The site is a project Pages deployment
-(`https://rayhanhamada.github.io/cffn/`); `astro.config.mjs` sets the base path
+(`https://0less-sh.github.io/cffn/`); `astro.config.mjs` sets the base path
 to `/cffn` by default. Override `DOCS_BASE` and `DOCS_SITE` when building for a
 different deployment (the release and Docs workflows supply both from
 `actions/configure-pages`).

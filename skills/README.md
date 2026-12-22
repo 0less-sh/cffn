@@ -1,6 +1,6 @@
 # cffn agent skills
 
-Agent skills for [cffn](https://github.com/RayhanHamada/cffn), packaged for the open agent skills ecosystem ([skills.sh](https://skills.sh), [agentskills.io](https://agentskills.io)).
+Agent skills for [cffn](https://github.com/0less-sh/cffn), packaged for the open agent skills ecosystem ([skills.sh](https://skills.sh), [agentskills.io](https://agentskills.io)).
 
 This directory is a standard discovery location: the `skills` CLI finds every `SKILL.md` one level below `skills/`, so installing the repository installs every skill listed here.
 
@@ -17,13 +17,13 @@ This directory is a standard discovery location: the `skills` CLI finds every `S
 
 ```bash
 # every skill in this repo
-npx skills@latest add rayhanhamada/cffn
+npx skills@latest add 0less-sh/cffn
 
 # one skill, one agent
-npx skills@latest add rayhanhamada/cffn --skill cffn-durable-objects -a claude-code
+npx skills@latest add 0less-sh/cffn --skill cffn-durable-objects -a claude-code
 
 # global, no prompts
-npx skills@latest add rayhanhamada/cffn --skill '*' -g -y
+npx skills@latest add 0less-sh/cffn --skill '*' -g -y
 ```
 
 Project installs are recorded in `skills-lock.json`; restore them on another machine with `npx skills install`.

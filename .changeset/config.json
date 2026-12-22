@@ -1,9 +1,6 @@
 {
     "$schema": "https://unpkg.com/@changesets/config@4.1.0/schema.json",
-    "changelog": [
-        "@changesets/changelog-github",
-        { "repo": "RayhanHamada/cffn" }
-    ],
+    "changelog": ["@changesets/changelog-github", { "repo": "0less-sh/cffn" }],
     "access": "public",
     "baseBranch": "main",
     "bumpVersionsWithWorkspaceProtocolOnly": true,
