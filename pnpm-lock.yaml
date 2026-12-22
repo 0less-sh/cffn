@@ -193,6 +193,7 @@ catalogs:
 overrides:
   tsrs@*: 7.1.0
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.0
+  vitest:peer: '*'
   vitest@*: 5.1.2
   zod@*: 4.6.7
 
@@ -666,7 +667,7 @@ packages:
   '@cloudflare/vitest-plugin@1.13.2':
     resolution: {integrity: sha512-KqqFGO0sIscQwqq+IB41zoTu1j2GRAu+8+kl1dSTUQ9kmiTbyQGCre7wsf0eQkAdlY5aZu1mH72ixM448/Giyw==}
     peerDependencies:
-      vitest: 5.1.2
+      vitest: '*'
 
   '@cloudflare/workerd-darwin-64@1.20261208.1':
     resolution: {integrity: sha512-lUJd9RX0Br8dO7ck9eq7U0LJarHAau54RX70HZRhTTjrYesfD0uFbaJojgEm5LcPY5swkj90qKiGmg38wFe4Aw==}
@@ -2522,12 +2523,12 @@ packages:
   '@vitest/browser-preview@5.1.2':
     resolution: {integrity: sha512-yWYlm5Km1n/0k/NBy9tYO+XP6gqEIGzgcozaQUb2VI5CXFQVFVkmUNbXTgYeDHTn1Wmpry7WGuFJP55ZrvjymA==}
     peerDependencies:
-      vitest: 5.1.2
+      vitest: '*'
 
   '@vitest/browser@5.1.2':
     resolution: {integrity: sha512-UvTlIB4osaz0vknd6wLEs8EOC2HVQ2XdzN8FFzXQTHfOpzEjWYMHtSYQpLstJkipMrr+XoqJyys44J9TgFNiXA==}
     peerDependencies:
-      vitest: 5.1.2
+      vitest: '*'
 
   '@vitest/mocker@5.1.2':
     resolution: {integrity: sha512-UGc97wUIy0Ji2+9GxzHEJiOhiwkaukgE7VYcUNnjpX3sWnwQ8XogmNXX4WyOukxYgKb8Nh2XFa7KId0ZjpmVhQ==}
@@ -2552,7 +2553,7 @@ packages:
   '@vitest/ui@5.1.2':
     resolution: {integrity: sha512-BLWlcNBuk8vb8RyJYU3ccizWsCRjB5vcuIKMSLK46ClZOR0d1z6PyyfmJ6bJHgWdJSDHTUjCIncni0Tlp2bkhw==}
     peerDependencies:
-      vitest: 5.1.2
+      vitest: '*'
 
   '@vitest/utils@5.1.2':
     resolution: {integrity: sha512-SledZ6XVTrtJlEs3ecDbuFWddjmc4QFCs1biOOaLjZGn6EHRwZuTJxgRN8KjHEb6a79XRIEdH9BtbFFXVelQKQ==}
