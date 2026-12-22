@@ -1,5 +1,11 @@
 # @cffn/cffn
 
+## 0.4.2
+
+### Patch Changes
+
+- [#48](https://github.com/0less-sh/cffn/pull/48) [`fb16b86`](https://github.com/0less-sh/cffn/commit/fb16b8690aa9db557f543e54cfba3d429b9305cd) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Organization migration: update repository metadata, documentation, and agent skill links for the move to `0less-sh/cffn`.
+
 ## 0.4.1
 
 ### Patch Changes
