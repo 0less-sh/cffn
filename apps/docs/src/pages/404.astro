@@ -1,0 +1,12 @@
+---
+import { NotFound } from "@/components/home";
+import Layout from "@/layouts/layout.astro";
+---
+
+<Layout title="Page not found — cffn docs">
+    <NotFound
+        client:load
+        pathname={Astro.url.pathname}
+        params={Astro.params}
+    />
+</Layout>

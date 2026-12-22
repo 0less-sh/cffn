@@ -1,14 +1,18 @@
 # cffn docs
 
-Fumadocs on TanStack Start, deployed to Cloudflare Workers with the
-[Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/).
+Fumadocs on Astro, deployed to GitHub Pages by the `docs` job in
+`.github/workflows/release.yml` when a version is released (or on manual
+dispatch).
 
 ```bash
-vp run dev      # cf dev
-vp run build    # cf build
-vp run deploy   # cf deploy
+vp run docs#dev       # Astro dev server at http://localhost:4321/cffn/
+vp run docs#build     # static output in dist/
+vp run docs#preview   # preview the static build
+vp run docs#typecheck # astro sync + tsc --noEmit
 ```
 
-Content lives in `content/docs`. The Worker name and compatibility date are in
-`cloudflare.config.ts`; the plugin generates `Env` in `.cloudflare/types` from
-it (`vp run typecheck` refreshes them).
+Content lives in `content/docs`. The site is a project Pages deployment
+(`https://rayhanhamada.github.io/cffn/`); `astro.config.mjs` sets the base path
+to `/cffn` by default. Override `DOCS_BASE` and `DOCS_SITE` when building for a
+different deployment (the release workflow supplies both from
+`actions/configure-pages`).

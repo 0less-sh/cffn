@@ -1,0 +1,17 @@
+---
+import { LandingPage } from "@/components/landing/landing";
+import Layout from "@/layouts/layout.astro";
+
+const title = "cffn — Durable Objects and Workflows as plain functions";
+
+const description =
+    "A functional, typed API over Cloudflare Workers, Durable Objects, and Workflows. Define handlers, methods, vars, and lifecycle hooks; cffn compiles real runtime objects.";
+---
+
+<Layout title={title} description={description}>
+    <LandingPage
+        client:load
+        pathname={Astro.url.pathname}
+        params={Astro.params}
+    />
+</Layout>

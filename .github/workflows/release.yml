@@ -73,20 +73,25 @@ jobs:
                   pr-title: "chore(release): version packages"
 
     docs:
-        name: Deploy production docs
-        # Docs are a release artifact: deploy only when this run actually
-        # published a new version. Changesets versions on one push (opens or
-        # updates the Version Packages PR, `published` is false) and publishes
-        # on the next one (the Version Packages merge, `published` is true), so
-        # the deploy happens exactly once per library release. `apps/docs` and
-        # `skills/` edits ride along with the next release instead of deploying
-        # on their own. Manual dispatches remain an explicit escape hatch.
+        name: Publish docs
+        # Docs are a release artifact: publish only when this run actually
+        # published a new version, or on manual dispatch. Changesets versions on
+        # one push (opens or updates the Version Packages PR, `published` is
+        # false) and publishes on the next one (the Version Packages merge,
+        # `published` is true), so the deploy happens exactly once per release.
         needs: release
         if: |
             github.ref == 'refs/heads/main'
             && (needs.release.outputs.published == 'true' || github.event_name == 'workflow_dispatch')
         runs-on: ubuntu-latest
         timeout-minutes: 20
+        permissions:
+            contents: read
+            pages: write
+            id-token: write
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
         steps:
             - uses: actions/checkout@v7
 
@@ -95,16 +100,23 @@ jobs:
                   node-version: "24"
                   cache: true
 
-            - name: Deploy
+            - name: Configure GitHub Pages
+              id: pages
+              uses: actions/configure-pages@v6
+
+            - name: Build docs
               env:
-                  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-                  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-              run: |
-                  if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-                    echo "CLOUDFLARE_API_TOKEN is not set; skipping deploy."
-                    exit 0
-                  fi
-                  # `vp run` executes tasks in a clean environment, so the
-                  # Cloudflare credentials would not reach `cf`. `vp exec`
-                  # passes the step environment through.
-                  vp exec --filter docs --fail-if-no-match -- cf deploy
+                  # `actions/configure-pages` resolves the origin and base path
+                  # for project sites, user sites, and custom domains.
+                  DOCS_SITE: ${{ steps.pages.outputs.origin }}
+                  DOCS_BASE: ${{ steps.pages.outputs.base_path }}
+              run: vp run --no-cache docs#build
+
+            - uses: actions/upload-pages-artifact@v5
+              with:
+                  path: apps/docs/dist
+                  # `dist/.well-known` must be included in the artifact.
+                  include-hidden-files: true
+
+            - id: deployment
+              uses: actions/deploy-pages@v5

@@ -168,9 +168,7 @@ Most formatting and common issues are automatically fixed by Oxlint + Oxfmt. Run
 
 `.github/workflows/ci.yml` runs build → `check:skills` → `vp check` → test on pushes to any branch except `main`, plus manual dispatch. Pull requests get the branch-push run, so there is no separate `pull_request` trigger. `voidzero-dev/setup-vp` installs Vite+ and Node.js 24. Every step passes `--no-cache`: a cached rebuild can skip `cffn/dist` and `.cloudflare/types`, which the next step reads. Reproduce the gate locally with `vp run ready`.
 
-`.github/workflows/release.yml` runs on `main` pushes and manual dispatch. It opens or updates the **Version Packages** PR; when that PR merges, the same run publishes any version missing from the registry. The `docs` job deploys `apps/docs` to production only for the run that published, or on a manual dispatch. `apps/docs` and `skills/` edits therefore go live with the next release rather than on their own.
-
-`.github/workflows/docs-preview.yml` deploys a Cloudflare preview for other branches when `apps/docs/**`, `skills/**`, or the workflow itself changes. Both deploy jobs skip when `CLOUDFLARE_API_TOKEN` is unset.
+`.github/workflows/release.yml` runs on `main` pushes and manual dispatch. It opens or updates the **Version Packages** PR; when that PR merges, the same run publishes any version missing from the registry. Its `docs` job builds `apps/docs` and deploys it to GitHub Pages only when that run published a version, or on manual dispatch; `actions/configure-pages` supplies the site origin and base path (`DOCS_SITE`/`DOCS_BASE`), and the artifact includes hidden files so `dist/.well-known` is published. `apps/docs` and `skills/` edits therefore go live with the next release rather than on their own. The repository's Pages source must be set to GitHub Actions.
 
 # Releasing
 
