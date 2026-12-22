@@ -9,6 +9,7 @@ allowBuilds:
     workerd: true
 
 catalog:
+    tsrs: 7.1.0
     vite: npm:@voidzero-dev/vite-plus-core@8.4.0
     vite-plus: 1.9.0
     vitest: 5.1.2
@@ -16,22 +17,19 @@ catalog:
 # pnpm overrides. `@*` keeps each override on semver ranges while leaving
 # `catalog:` references to the catalog above.
 minimumReleaseAgeExclude:
-    - "@cloudflare/build-output-utils@1.0.2"
-    - "@cloudflare/config@1.1.1"
-    - "@cloudflare/runtime-types@1.0.3"
-    - "@cloudflare/vite-plugin@2.0.3"
-    - cf@1.1.0
-    - miniflare@5.20261208.1
-    - "@cloudflare/vitest-plugin@1.11.3"
+    - "@cloudflare/build-output-utils@1.0.5"
+    - "@cloudflare/config@1.3.1"
+    - "@cloudflare/runtime-types@1.0.8"
+    - "@cloudflare/vite-plugin@2.2.2"
+    - "@cloudflare/vitest-plugin@1.13.2"
+    - cf@1.3.0
+    - miniflare@5.20261217.1
 overrides:
+    tsrs@*: "catalog:"
     vite@*: "catalog:"
+    "vitest:peer": "*"
     vitest@*: "catalog:"
     zod@*: 4.6.7
-peerDependencyRules:
-    allowAny:
-        - vitest
-    allowedVersions:
-        vitest: "*"
 permissions:
     "@tanstack/react-router":
         skills: [migrate-from-react-router, react-router, router-query]
