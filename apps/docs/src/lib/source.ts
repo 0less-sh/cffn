@@ -1,22 +1,18 @@
+import { toFumadocsSource } from "@fumadocs/astro/source";
+import { getCollection } from "astro:content";
 import { llms, loader } from "fumadocs-core/source";
 
-import { docs } from "./collections";
 import { docsRoute } from "./shared";
 
-export const source = loader({
-    source: docs.toFumadocsSource(),
-    baseUrl: docsRoute,
-});
+export const source = loader(
+    toFumadocsSource(await getCollection("docs"), await getCollection("meta")),
+    {
+        baseUrl: docsRoute,
+    }
+);
 
 export const docsLlms = llms(source, {
-    renderPage: async (page) => {
-        const entry = docs.getPage(page.path);
+    renderPage: async (page) => `# ${page.data.title} (${page.url})
 
-        const text =
-            entry === undefined ? "" : await entry.getText("processed");
-
-        return `# ${page.data.title} (${page.url})
-
-${text}`;
-    },
+${await page.data.getText("processed")}`,
 });

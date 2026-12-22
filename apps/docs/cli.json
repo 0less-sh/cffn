@@ -9,6 +9,6 @@
     },
     "baseDir": "src",
     "uiLibrary": "base-ui",
-    "framework": "tanstack-start",
+    "framework": "astro",
     "commands": {}
 }

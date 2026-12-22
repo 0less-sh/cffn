@@ -1,5 +1,3 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { HomeLayout } from "fumadocs-ui/layouts/home";
 import {
     ArrowRight,
     Boxes,
@@ -12,14 +10,15 @@ import {
     Zap,
 } from "lucide-react";
 
+import { Home } from "@/components/home";
 import {
     CodeWindow,
     CommandPill,
     InstallPill,
     SKILLS_INSTALL_COMMAND,
 } from "@/components/landing/code";
-import { baseOptions } from "@/lib/layout.shared";
-import { gitConfig } from "@/lib/shared";
+import type { ProviderProps } from "@/components/provider";
+import { gitConfig, withBase } from "@/lib/shared";
 
 const HERO_CODE = `import { durableObject, getDoStub } from "@cffn/cffn";
 
@@ -191,21 +190,19 @@ const Hero = () => (
             <div className="mt-8 flex flex-col items-center gap-3">
                 <InstallPill />
                 <div className="flex flex-wrap items-center justify-center gap-3">
-                    <Link
+                    <a
                         className="bg-fd-primary text-fd-primary-foreground focus-visible:outline-fd-ring inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2"
-                        params={{ _splat: "" }}
-                        to="/docs/$"
+                        href={withBase("/docs")}
                     >
                         Get started
                         <ArrowRight className="size-4" aria-hidden />
-                    </Link>
-                    <Link
+                    </a>
+                    <a
                         className="border-fd-border bg-fd-card hover:bg-fd-accent focus-visible:outline-fd-ring inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-                        params={{ _splat: "durable-objects" }}
-                        to="/docs/$"
+                        href={withBase("/docs/durable-objects")}
                     >
                         Read the API
-                    </Link>
+                    </a>
                     <a
                         className="text-fd-muted-foreground hover:text-fd-foreground inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
                         href={`https://github.com/${gitConfig.user}/${gitConfig.repo}`}
@@ -287,14 +284,13 @@ const Features = () => (
                         you rely on is still the runtime&apos;s guarantee.
                     </p>
                 </div>
-                <Link
+                <a
                     className="text-fd-primary inline-flex items-center gap-1.5 text-sm font-medium"
-                    params={{ _splat: "durable-objects" }}
-                    to="/docs/$"
+                    href={withBase("/docs/durable-objects")}
                 >
                     Full Durable Objects guide
                     <ArrowRight className="size-4" aria-hidden />
-                </Link>
+                </a>
             </div>
 
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -423,21 +419,19 @@ const StubShowcase = () => (
                     Awaited — no proxy, no lost identity.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
-                    <Link
+                    <a
                         className="bg-fd-primary text-fd-primary-foreground inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
-                        params={{ _splat: "getting-started" }}
-                        to="/docs/$"
+                        href={withBase("/docs/getting-started")}
                     >
                         Wire it up
                         <ArrowRight className="size-4" aria-hidden />
-                    </Link>
-                    <Link
+                    </a>
+                    <a
                         className="border-fd-border bg-fd-card inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium"
-                        params={{ _splat: "workflows" }}
-                        to="/docs/$"
+                        href={withBase("/docs/workflows")}
                     >
                         Workflows guide
-                    </Link>
+                    </a>
                 </div>
             </div>
             <CodeWindow file="src/index.ts">{STUB_CODE}</CodeWindow>
@@ -480,14 +474,13 @@ const AgentSkills = () => (
                     ))}
                 </ul>
                 <div className="mt-6 flex flex-wrap items-center gap-3">
-                    <Link
+                    <a
                         className="bg-fd-primary text-fd-primary-foreground inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
-                        params={{ _splat: "skills" }}
-                        to="/docs/$"
+                        href={withBase("/docs/skills")}
                     >
                         Read the skills
                         <ArrowRight className="size-4" aria-hidden />
-                    </Link>
+                    </a>
                 </div>
             </div>
             <div className="min-w-0">
@@ -542,14 +535,13 @@ const Closing = () => (
             </div>
             <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <InstallPill />
-                <Link
+                <a
                     className="bg-fd-primary text-fd-primary-foreground inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
-                    params={{ _splat: "" }}
-                    to="/docs/$"
+                    href={withBase("/docs")}
                 >
                     Open the docs
                     <ArrowRight className="size-4" aria-hidden />
-                </Link>
+                </a>
             </div>
             <p className="text-fd-muted-foreground mt-10 font-mono text-xs">
                 Inspired by{" "}
@@ -566,8 +558,8 @@ const Closing = () => (
     </section>
 );
 
-const Home = () => (
-    <HomeLayout {...baseOptions()}>
+export const LandingPage = ({ pathname, params }: ProviderProps) => (
+    <Home pathname={pathname} params={params}>
         <Hero />
         <BeforeAfter />
         <Features />
@@ -576,21 +568,5 @@ const Home = () => (
         <WorkflowShowcase />
         <StubShowcase />
         <Closing />
-    </HomeLayout>
+    </Home>
 );
-
-export const Route = createFileRoute("/")({
-    component: Home,
-    head: () => ({
-        meta: [
-            {
-                title: "cffn — Durable Objects and Workflows as plain functions",
-            },
-            {
-                name: "description",
-                content:
-                    "A functional, typed API over Cloudflare Workers, Durable Objects, and Workflows. Define handlers, methods, vars, and lifecycle hooks; cffn compiles real runtime objects.",
-            },
-        ],
-    }),
-});

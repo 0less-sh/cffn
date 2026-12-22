@@ -9,7 +9,7 @@
 
 A small, functional API over Workers, Durable Objects, and Workflows, inspired by [RivetKit](https://github.com/rivet-dev/rivet/tree/main/rivetkit-typescript). Describe state and behavior in plain objects, and get typed RPC, per-instance vars, lifecycle hooks, and a test harness. Everything compiles to real `DurableObject`, `WorkflowEntrypoint`, and `ExportedHandler` classes.
 
-[**Documentation**](https://cffn.rayhanhamada.workers.dev/) · [Package README](packages/cffn/README.md) · [Examples](examples/) · [Agent skills](skills/README.md)
+[**Documentation**](https://rayhanhamada.github.io/cffn/) · [Package README](packages/cffn/README.md) · [Examples](examples/) · [Agent skills](skills/README.md)
 
 ```bash
 npm install @cffn/cffn
@@ -81,7 +81,7 @@ const { status, output } = await instance.status();
 
 ## Where to next
 
-- **[Full documentation](https://cffn.rayhanhamada.workers.dev/)** — guides and every API.
+- **[Full documentation](https://rayhanhamada.github.io/cffn/)** — guides and every API.
 - **[Package README](packages/cffn/README.md)** — install, quick starts, and an API map.
 - **[Playground](examples/playground/README.md)** — a runnable plain Worker.
 - **[TanStack Start playground](examples/playground-tstart/README.md)** — cffn inside a full-stack app.
@@ -112,4 +112,4 @@ vp run ready   # build, check, skills, test: the same gate CI runs
 
 Package-level scripts work too, for example `vp run @cffn/cffn#test` or `vp run playground#dev`.
 
-`apps/docs` is a Fumadocs site on TanStack Start, built and served on Cloudflare Workers by the Cloudflare Vite plugin. Run it with `vp run docs#dev` (port 3000) and deploy with `vp run docs#deploy`.
+`apps/docs` is a Fumadocs site on Astro, statically built and deployed to GitHub Pages by the `docs` job in `.github/workflows/release.yml` when a version is released (or on manual dispatch). Run it with `vp run docs#dev` (Astro dev server at `http://localhost:4321/cffn/`), build it with `vp run docs#build`, and preview the static output with `vp run docs#preview`.

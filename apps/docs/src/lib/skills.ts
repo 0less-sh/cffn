@@ -2,6 +2,7 @@ import durableObjects from "../../../../skills/cffn-durable-objects/SKILL.md?raw
 import testing from "../../../../skills/cffn-testing/SKILL.md?raw";
 import workerHandlers from "../../../../skills/cffn-worker-handlers/SKILL.md?raw";
 import workflows from "../../../../skills/cffn-workflows/SKILL.md?raw";
+import { withBase } from "./shared";
 
 const DISCOVERY_SCHEMA =
     "https://schemas.agentskills.io/discovery/0.2.0/schema.json";
@@ -72,7 +73,9 @@ const buildIndex = async () => {
                 type: "skill-md",
                 name: artifact.name,
                 description: artifact.description,
-                url: `/.well-known/agent-skills/${artifact.name}/SKILL.md`,
+                url: withBase(
+                    `/.well-known/agent-skills/${artifact.name}/SKILL.md`
+                ),
                 digest: await digest(source),
             } satisfies DiscoveryEntry;
         })
