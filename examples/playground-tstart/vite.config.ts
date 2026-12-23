@@ -11,4 +11,23 @@ export default defineConfig({
         tanstackStart(),
         react(),
     ],
+    environments: {
+        client: {
+            build: {
+                rolldownOptions: {
+                    output: {
+                        codeSplitting: {
+                            groups: [
+                                {
+                                    name: "vendor",
+                                    test: /node_modules[\\/](?:react|react-dom|scheduler|@tanstack[\\/](?:react-query|query-core))[\\/]/u,
+                                    includeDependenciesRecursively: false,
+                                },
+                            ],
+                        },
+                    },
+                },
+            },
+        },
+    },
 });

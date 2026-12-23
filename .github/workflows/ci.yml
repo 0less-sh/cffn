@@ -34,7 +34,7 @@ jobs:
 
             # Type-check the playground against generated Worker types, which
             # the build emits into `.cloudflare/` (gitignored).
-            - run: vp check
+            - run: vp check --continue-on-error
 
             - run: vp run -r --no-cache test
 

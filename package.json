@@ -8,7 +8,7 @@
         "check": "vp check",
         "check:skills": "skill-check check skills --no-security-scan --strict",
         "test": "vp run -r test",
-        "ready": "vp run -r --no-cache build && vp check && vp run check:skills && vp run -r --no-cache test",
+        "ready": "vp run -r --no-cache build && vp check --continue-on-error && vp run check:skills && vp run -r --no-cache test",
         "dev": "vp run playground#dev",
         "prepare": "vp config"
     },

@@ -24,6 +24,7 @@ export default defineConfig({
     },
     test: {
         ...testReporting,
+        pool: "threads",
         alias: {
             "cloudflare:workers": cloudflareWorkersShim,
         },
