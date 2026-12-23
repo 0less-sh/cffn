@@ -197,3 +197,10 @@ The npm scope `@cffn` must exist as an npm organization (or user) that owns the 
 When neither is configured, the workflow still opens Version Packages PRs, and merging one neither publishes nor fails — the release resumes once authentication is available.
 
 `NPM_CONFIG_FORCE` is set on the release step: `changeset publish` shells out to `npm`, and the root `devEngines.packageManager` pins pnpm, which npm refuses to satisfy (`EBADDEVENGINES`). Changesets still checks the registry first, so already-published versions are never republished.
+
+# Agent workflow
+
+- Run `vp install` after changing dependencies.
+- Iterate on one package's tests with `vp test run` (or `vp test run --since-last-run`, experimental) from that package. Use `--last-failed` only to retry known failures, never to select tests after a new edit.
+- Before finishing, run `vp check --fix`, then the full gate with `vp run ready` (build, `vp check --continue-on-error`, `check:skills`, and the full test suite).
+- Diagnose a cached task miss with `vp run --dry-run --json <task>`.
